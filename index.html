@@ -557,6 +557,19 @@ html[data-tema=claro] .tiles button b{color:var(--text)!important}
 .masmes>.in{padding:0 12px 12px;display:flex;flex-direction:column;gap:16px}
 .topal{margin-bottom:16px;order:-1}
 .topal #topAlL>*{margin-top:10px}
+/* ===== Mejoras dic 2026 ===== */
+.mcur{display:flex;align-items:center;gap:8px;margin:8px 0 2px;flex-wrap:wrap}
+.mcur button{min-width:52px;min-height:40px;border-radius:12px;border:1px solid var(--line,#1d2c4c);background:transparent;color:inherit;font:inherit;font-weight:700}
+.mcur button.on{background:var(--blue,#3b82f6);border-color:var(--blue,#3b82f6);color:#fff}
+.mcur span{font-size:13px;color:var(--muted,#8a9cc0)}
+.card.flash{animation:mfFlash .9s ease-out}
+@keyframes mfFlash{0%{box-shadow:0 0 0 0 rgba(59,130,246,.0)}25%{box-shadow:0 0 0 3px rgba(59,130,246,.75)}100%{box-shadow:0 0 0 0 rgba(59,130,246,0)}}
+#festejo{position:fixed;inset:0;pointer-events:none;z-index:999;opacity:0;transition:opacity .3s}
+#festejo.on{opacity:1}
+#festejo .fj{position:absolute;left:16px;right:16px;top:38%;margin:auto;max-width:420px;padding:18px 20px;border-radius:20px;background:#0b1530;border:1px solid #3b82f6;color:#fff;font-size:17px;font-weight:700;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#festejo i{position:absolute;top:-10px;width:8px;height:14px;border-radius:2px;animation:mfConf 2.6s ease-in forwards}
+@keyframes mfConf{to{transform:translateY(105vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.card.flash{animation:none}#festejo i{display:none}}
 </style>
 </head>
 <body><svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" />
@@ -812,7 +825,7 @@ html[data-tema=claro] .tiles button b{color:var(--text)!important}
       </div>
       <div class="card" style="margin-bottom:16px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-          <div><h3>📐 Tu tasa de ahorro</h3><div class="sub" id="rtSub"></div></div>
+          <div><h3>📐 Tu ahorro real</h3><div class="sub" id="rtSub"></div></div>
           <div class="seg" id="rtGoal"></div>
         </div>
         <div class="rate">
@@ -1312,7 +1325,7 @@ function rResumen(){const T=totals(S.cur);const byK={};incOf(S.cur).forEach(i=>b
   $('kIncome').textContent=fmt(T.income);
   $('kIncomeF').innerHTML=T.income?Object.entries(byK).map(([k,v])=>`${INC[k].e} ${k} ${fmt(v)}`).join(' · ')+` · plan ${fmt(T.plan)}`:`Aún sin registrar · plan ${fmt(T.plan)}`;
   $('kSpent').textContent=fmt(T.consumo);$('kSpentF').innerHTML=`${Math.round(T.consumo/T.eff*100)||0}% de tu ingreso · incluye ${fmt(T.debt)} a la tarjeta`;
-  $('kSaved').textContent=fmt(T.sav);{const RI=rateInfo(S.cur);$('kSavedF').innerHTML=`Tasa de ahorro: <b class="pos">${Math.round(RI.real/RI.inc*100)||0}%</b> (con tarjeta sobre el mínimo)`}
+  $('kSaved').textContent=fmt(T.sav);{if(!T.eff)$('kSpentF').textContent='Registra tu ingreso para ver qué parte es';const RI=rateInfo(S.cur);$('kSavedF').innerHTML=`Tasa de ahorro: <b class="pos">${Math.round(RI.real/RI.inc*100)||0}%</b> (con tarjeta sobre el mínimo)`}
   $('kLeft').textContent=fmt(T.left);$('kLeft').className='val num '+(T.left<0?'neg':T.left>0?'pos':'');
   $('kLeftF').textContent=T.est?'Estimado con tu sueldo planificado':T.left<0?'Gastaste más de lo que entró':T.left===0?'Todo asignado':'Sin asignar todavía';
   const items=Object.entries(T.by).filter(([k,v])=>v>0&&ty(k)!=='ahorro'&&ty(k)!=='fuera').sort((a,b)=>b[1]-a[1]);
@@ -1420,7 +1433,7 @@ function openClose(k){const T=totals(k),RI=rateInfo(k),rp=RI.inc?RI.real/RI.inc*
   $('clSub').innerHTML=closed?'<span class="pos">✓ Ya guardaste la foto de este mes.</span> Puedes actualizarla.':'Así te fue. Al guardar, tu patrimonio neto de hoy queda en la pestaña Patrimonio.';
   $('clBody').innerHTML=`<div class="cl-kpis">
     <div><span>💵 Ingreso${T.est?' (plan)':''}</span><b class="num">${fmt(T.eff)}</b></div>
-    <div><span>🧾 Gastado (sin ahorro)</span><b class="num">${fmt(T.consumo)}</b></div>
+    <div><span>🧾 Gastado</span><b class="num">${fmt(T.consumo)}</b></div>
     <div><span>💰 Ahorro + tarjeta extra</span><b class="num pos">${fmt(RI.real)}</b></div>
     <div><span>📐 Tasa de ahorro (meta ${RI.pct}%)</span><b class="num ${rp>=RI.pct?'pos':rp>=10?'warn':'neg'}">${rp.toFixed(1).replace('.',',')}%</b></div>
     <div><span>⚖️ Balance del mes</span><b class="num ${T.left<0?'neg':'pos'}">${fmt(T.left)}</b></div>
@@ -1779,7 +1792,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d26]');if(
 /* --- Inicio: lo esencial arriba, lo demás en «Ver más de tu mes» --- */
 function inicioSimple(){const V=$('v-resumen');if(!V||$('masMes'))return;
   const kids=[...V.children],find=t=>kids.find(k=>(k.querySelector('h3,.lbl')||{textContent:''}).textContent.includes(t));
-  const mover=[$('x5chips'),$('stBtn'),$('retoCard'),find('¿A dónde se fue'),find('Tu tasa de ahorro'),find('Meta $50K')].filter(Boolean);
+  const mover=[$('x5chips'),$('stBtn'),$('retoCard'),find('¿A dónde se fue'),find('Tu ahorro real'),find('Meta $50K')].filter(Boolean);
   const d=document.createElement('details');d.id='masMes';d.className='card masmes';
   d.innerHTML='<summary><b>Ver más de tu mes</b><span>Gráfico de gastos, alertas, tasa de ahorro, meta $50K y más</span></summary><div class="in"></div>';
   if(localStorage.getItem('mf-mas')==='1')d.open=true;d.addEventListener('toggle',()=>{try{localStorage.setItem('mf-mas',d.open?'1':'')}catch(e){}});
@@ -1792,9 +1805,60 @@ function inicioSimple(){const V=$('v-resumen');if(!V||$('masMes'))return;
 function moverMas(){const d=$('masMes');if(!d)return;const IN=d.querySelector('.in');['x5chips','stBtn','retoCard'].forEach(id=>{const n=$(id);if(n&&n.parentNode!==IN)IN.insertBefore(n,IN.firstChild)})}
 function topAlertas(){const L=$('topAlL'),A=$('alerts');if(!L||!A)return;const it=[...A.children].slice(0,3);L.innerHTML=it.length?it.map(x=>x.outerHTML).join(''):'<p class="sub" style="margin:0">Todo en orden por ahora ✓</p>';$('topAl').style.display=''}
 {const f=render;render=function(){f.apply(this,arguments);if(S.view==='resumen'){try{moverMas();topAlertas();avisoDic26()}catch(e){}}}}
+/* ================= MEJORAS (dic 2026) =================
+   Cifras sin contradicciones, palabras simples, anotar en bolívares, categorías ordenadas por uso,
+   proyección del mes, «pagar $50 más a la tarjeta», hitos que se celebran y confirmación visual al registrar.
+   Versión anterior: rama `antes-mejoras`. */
+/* --- «Te queda» sin contradicciones --- */
+{const f=rResumen;rResumen=function(){f.apply(this,arguments);const T=totals(S.cur),cb=cardBud(S.cur),libre=T.eff-T.budTot,porGastar=Math.max(0,T.budTot-T.out);
+  const L=$('kLeft').closest('.card').querySelector('.lbl');if(L)L.lastChild.textContent='Sin gastar todavía';
+  $('kLeftF').innerHTML=T.out>T.eff?'Gastaste más de lo que entró':cb.cut>0?`Tu presupuesto no alcanza completo: la tarjeta baja a <b>${fmt(cb.v)}</b>`:`${fmt(porGastar)} ya tienen destino en tu presupuesto`+(libre>0.5?` · <b class="pos">${fmt(libre)} libres</b>`:'');
+  const s=$('kSpent').closest('.card').querySelector('.lbl');if(s)s.lastChild.textContent='Gastado';
+  const RI=rateInfo(S.cur);$('kSavedF').innerHTML=`Ahorro real: <b class="pos">${Math.round(RI.real/RI.inc*100)||0}%</b> de tu ingreso`}}
+
+/* --- Lo importante hoy: proyección del mes y tarjeta --- */
+function extrasImportantes(){const out=[],k=S.cur;if(k!==curKey())return out;
+  const T=totals(k),day=+today().slice(8),[y,m]=k.split('-').map(Number),dim=new Date(y,m,0).getDate();
+  const varCats=D.bud.filter(b=>ty(b.c)==='var');const gastoVar=varCats.reduce((a,b)=>a+(T.by[b.c]||0),0),budVar=varCats.reduce((a,b)=>a+b.v,0);
+  if(day>=5&&budVar>0){const proy=gastoVar/day*dim;out.push(proy>budVar*1.05?['r','📈',`A este ritmo, tus gastos del día a día (mercado, gasolina, salidas…) cerrarán el mes en <b>${fmt(proy)}</b>, ${fmt(proy-budVar)} por encima de lo presupuestado.`]:['g','📉',`Vas bien: a este ritmo tus gastos del día a día cierran en <b>${fmt(proy)}</b> de ${fmt(budVar)}.`])}
+  const c=D.card;if(c&&c.bal>0&&c.pay>0){const a=payoff(c.bal,c.apr,c.pay),b=payoff(c.bal,c.apr,c.pay+50);if(isFinite(a.int)&&isFinite(b.int)&&a.int-b.int>5)out.push(['b','💳',`Si pagas <b>$50 más</b> al mes a la tarjeta, terminas <b>${a.n-b.n} meses antes</b> y te ahorras <b>${fmt(a.int-b.int)}</b> en intereses.`])}
+  return out}
+{const f=topAlertas;topAlertas=function(){f();const L=$('topAlL');if(!L)return;const ex=extrasImportantes();if(!ex.length)return;
+  const html=ex.map(([t,e,x])=>`<div class="alert ${t}"><span class="ai">${e}</span><div>${x}</div></div>`).join('');
+  if(/Todo en orden/.test(L.textContent))L.innerHTML=html;else{const items=[...L.children];L.innerHTML=html+items.slice(0,Math.max(1,3-ex.length)).map(x=>x.outerHTML).join('')}}}
+
+/* --- Anotar: categorías por uso y monto en bolívares --- */
+let MONB=false;
+const tasaBcv=()=>{try{const j=JSON.parse(localStorage.getItem('mf-bcv')||'null');return j&&+j.usd||0}catch(e){return 0}};
+{const f=drawModal;drawModal=function(){f.apply(this,arguments);
+  if(mMode==='gasto'){const n={},lim=new Date(Date.now()-60*864e5).toISOString().slice(0,10);D.tx.forEach(t=>{if(t.d>=lim)n[t.c]=(n[t.c]||0)+1});
+    const box=$('mCats'),bs=[...box.children];bs.sort((a,b)=>(n[b.dataset.c]||0)-(n[a.dataset.c]||0));bs.forEach(x=>box.appendChild(x))}
+  let t=$('mCur');const r=tasaBcv();
+  if(!t){$('mAmt').insertAdjacentHTML('afterend','<div class="mcur" id="mCur"><button data-cur="usd">$</button><button data-cur="bs">Bs</button><span id="mConv"></span></div>');t=$('mCur');
+    t.addEventListener('click',e=>{const b=e.target.closest('[data-cur]');if(!b)return;if(b.dataset.cur==='bs'&&!tasaBcv())return toast('Aún no tengo la tasa BCV');MONB=b.dataset.cur==='bs';drawModal();$('mAmt').focus()});
+    $('mAmt').addEventListener('input',()=>convMon())}
+  t.style.display=EDIT?'none':'';t.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.cur==='bs')===MONB));
+  $('mAmt').placeholder=MONB?'Bs 0':$('mAmt').placeholder.replace(/^Bs 0$/,'$0');convMon()}}
+function convMon(){const c=$('mConv');if(!c)return;const v=+$('mAmt').value,r=tasaBcv();c.textContent=MONB&&v>0&&r?`= ${fmt(v/r,2)} (tasa BCV ${nfES(r,2)})`:MONB?`Tasa BCV ${nfES(r,2)}`:''}
+/* al guardar en Bs, se convierte a dólares y se anota el monto original en la descripción */
+$('mSave').addEventListener('click',()=>{if(!MONB||EDIT)return;const v=+$('mAmt').value,r=tasaBcv();if(!(v>0)||!r)return;
+  $('mAmt').value=(Math.round(v/r*100)/100).toFixed(2);const d=$('mDesc');d.value=(d.value.trim()?d.value.trim()+' · ':'')+`Bs ${nfES(v,2)} a ${nfES(r,2)}`;MONB=false},true);
+
+/* --- Confirmación visual y hitos --- */
+{const f=act;act=async function(okMsg){const r=await f.apply(this,arguments);try{flashKpis();hitos()}catch(e){}return r}}
+function flashKpis(){['kSpent','kSaved','kLeft','dBig','kIncome'].forEach(id=>{const e=$(id);if(!e)return;const c=e.closest('.card')||e;c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')})}
+function hitos(){const H=D.cfg.hitos||(D.cfg.hitos={});const ini=num(D.cfg.tarjeta_saldo_inicial),bal=D.card&&D.card.bal;let msg='';
+  if(ini>0&&bal>=0){const p=Math.floor((ini-bal)/ini*4)*25;if(p>(H.card||0)&&p>0){H.card=p;msg=p>=100?'🎉 ¡Pagaste tu tarjeta por completo! Ese pago ahora puede ir a tu ahorro.':`🎉 ¡Ya pagaste el ${p} % de tu tarjeta!`}}
+  const mil=Math.floor((D.sav.total||0)/1000);if(mil>(H.aho||0)){if(H.aho!=null&&mil>0)msg=msg||`🎉 ¡Llegaste a ${fmt(mil*1000)} ahorrados!`;H.aho=mil}
+  if(msg){saveLocal();festejo(msg)}}
+function festejo(msg){let e=$('festejo');if(!e){document.body.insertAdjacentHTML('beforeend','<div id="festejo" role="status"></div>');e=$('festejo')}
+  e.innerHTML='<div class="fj">'+msg+'</div>'+Array.from({length:24},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%8)*.12}s;background:${PAL[i%PAL.length]}"></i>`).join('');
+  e.classList.add('on');setTimeout(()=>e.classList.remove('on'),3800)}
+/* el primer arranque solo memoriza dónde vas, sin festejar lo anterior */
+function hitosInit(){const H=D&&D.cfg&&(D.cfg.hitos||(D.cfg.hitos={}));if(H&&H.aho==null){H.aho=Math.floor((D.sav.total||0)/1000);const ini=num(D.cfg.tarjeta_saldo_inicial);if(ini>0&&D.card)H.card=Math.max(0,Math.floor((ini-D.card.bal)/ini*4)*25);saveLocal()}}
 /* ================= INICIO ================= */
 const h=location.hash.slice(1);
-D=loadLocal()||demoData();fixData();migrarDic26();fixData();setStatus();go(VIEWS[h]?h:'resumen');bkBanner();setTimeout(()=>{inicioSimple();render()},0);
+D=loadLocal()||demoData();fixData();migrarDic26();fixData();hitosInit();setStatus();go(VIEWS[h]?h:'resumen');bkBanner();setTimeout(()=>{inicioSimple();render()},0);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
