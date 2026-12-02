@@ -1794,6 +1794,38 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-d26]');if(
   if(b.dataset.d26==='ok'){D.mig_dic26.visto=1;saveLocal();avisoDic26()}
   else{let old=null;try{old=JSON.parse(localStorage.getItem('mf-antes-dic26'))}catch(x){}if(!old)return toast('No encontré la copia anterior');old.mig_dic26={deshecho:today()};D=old;fixData();saveLocal();render();avisoDic26();toast('↩︎ Volví a como estaba')}});
 
+
+/* ================= PRESUPUESTO NUEVO (2 dic 2026) =================
+   Presupuesto que Cesar armó el 2 de diciembre en su Google Sheet «Presupuesto Mensual — Meta $50K»
+   (pestañas Gastos del mes y App Config). Se aplica UNA vez en el teléfono, con copia («mf-antes-pres26») y botón Deshacer.
+   Total $1.680. El Fondo de Ahorro es automático: lo que sobra ($350 con este presupuesto). */
+const PRES26=[['Alquiler',400],['Condominio',60],['Internet / Wi-Fi',30],['Mercado / Comida',190],['Cuota del Club',80],['Gasolina',30],['Psicóloga',120],['Tarjeta de Crédito BoFA',150],['Fondo de Ahorro',350],['Fondito Salidas y Ocio',140],['Para familia',100],['Sra. servicio',30],['Otros',0]];
+const FIJOS26=[{c:'Alquiler',s:'Pago El Mirador',a:400},{c:'Condominio',s:'Condominio',a:60},{c:'Internet / Wi-Fi',s:'Simple fibra',a:30},{c:'Cuota del Club',s:'Cuota del Club',a:80},{c:'Sra. servicio',s:'Pago Isabel',a:15},{c:'Tarjeta de Crédito BoFA',s:'Pago tarjeta',a:150}];
+const REC26=[{n:'Alquiler',d:5,a:400,c:'Alquiler'},{n:'Internet',d:7,a:30,c:'Internet / Wi-Fi'},{n:'Tarjeta BoFA',d:7,a:150,c:'Tarjeta de Crédito BoFA'},{n:'Condominio',d:15,a:60,c:'Condominio'},{n:'Cuota del Club',d:15,a:80,c:'Cuota del Club'}];
+function migrarPres26(){
+  if(!D||D.mig_pres26)return;
+  try{localStorage.setItem('mf-antes-pres26',JSON.stringify(D))}catch(e){}
+  const R=[];const B=c=>D.bud.find(b=>b.c===c);
+  for(const c of ['Gym','Emergencia o Deuda']){const b=B(c);if(b){D.bud=D.bud.filter(x=>x!==b);R.push(`${ic(c)} <b>${c}</b> quitado`)}}
+  const orden=[];
+  for(const [c,v] of PRES26){let b=B(c);const antes=b?b.v:null;if(!b){b={row:nextLocalRow(D.bud),c,v:0};D.bud.push(b)}b.v=v;orden.push(b);
+    if(antes!==v)R.push(`${ic(c)} <b>${c}</b>: ${antes==null?'nuevo':fmt(antes)} → <b>${fmt(v)}</b>${c==='Fondo de Ahorro'?' (automático: lo que sobra)':''}`)}
+  D.bud=orden.concat(D.bud.filter(b=>!orden.includes(b)));
+  D.cfg.plan_mensual=1680;D.cfg.tarjeta_presupuesto_base=150;D.cfg.tarjeta_pago_minimo=150;
+  D.cfg.fijos=JSON.parse(JSON.stringify(FIJOS26));D.cfg.recordatorios=JSON.parse(JSON.stringify(REC26));
+  R.push('✅ <b>Pagos fijos</b>: Alquiler $400 · Condominio $60 · Internet $30 · Club $80 · Sra. servicio $15 · Tarjeta $150');
+  R.push('🔔 <b>Recordatorios</b>: Alquiler día 5 · Internet y Tarjeta día 7 · Condominio y Club día 15');
+  R.push('💳 <b>Tarjeta</b>: $150 al mes (también es el mínimo) · 💼 Plan de ingreso: <b>$1.680</b>');
+  if(D.mig_dic26&&D.mig_dic26.R)D.mig_dic26.visto=1; /* el aviso viejo decía que la tarjeta volvía a lo normal en enero: ya no aplica */
+  D.mig_pres26={f:today(),R};saveLocal();
+}
+function avisoPres26(){const M=D&&D.mig_pres26;let e=$('pres26');if(!M||!M.R||M.visto){if(e)e.remove();return}
+  if(!e){$('v-resumen').insertAdjacentHTML('afterbegin','<div class="card dic26" id="pres26"></div>');e=$('pres26')}
+  e.innerHTML=`<h3>✅ Ya tienes tu presupuesto nuevo</h3><div class="sub">El que armamos hoy, 2 de diciembre (total $1.680):</div><ul>${M.R.map(x=>'<li>'+x+'</li>').join('')}</ul>
+   <div class="row2"><button class="btn" data-p26="ok">Entendido</button><button class="btn ghost" data-p26="undo">Deshacer</button></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-p26]');if(!b)return;
+  if(b.dataset.p26==='ok'){D.mig_pres26.visto=1;saveLocal();avisoPres26()}
+  else{let old=null;try{old=JSON.parse(localStorage.getItem('mf-antes-pres26'))}catch(x){}if(!old)return toast('No encontré la copia anterior');old.mig_pres26={deshecho:today()};D=old;fixData();saveLocal();render();avisoPres26();toast('↩︎ Volví a como estaba')}});
 /* --- Inicio: lo esencial arriba, lo demás en «Ver más de tu mes» --- */
 function inicioSimple(){const V=$('v-resumen');if(!V||$('masMes'))return;
   const kids=[...V.children],find=t=>kids.find(k=>(k.querySelector('h3,.lbl')||{textContent:''}).textContent.includes(t));
@@ -1809,7 +1841,7 @@ function inicioSimple(){const V=$('v-resumen');if(!V||$('masMes'))return;
 }
 function moverMas(){const d=$('masMes');if(!d)return;const IN=d.querySelector('.in');['x5chips','stBtn','retoCard'].forEach(id=>{const n=$(id);if(n&&n.parentNode!==IN)IN.insertBefore(n,IN.firstChild)})}
 function topAlertas(){const L=$('topAlL'),A=$('alerts');if(!L||!A)return;const it=[...A.children].slice(0,3);L.innerHTML=it.length?it.map(x=>x.outerHTML).join(''):'<p class="sub" style="margin:0">Todo en orden por ahora ✓</p>';$('topAl').style.display=''}
-{const f=render;render=function(){f.apply(this,arguments);if(S.view==='resumen'){try{moverMas();topAlertas();avisoDic26()}catch(e){}}}}
+{const f=render;render=function(){f.apply(this,arguments);if(S.view==='resumen'){try{moverMas();topAlertas();avisoDic26();avisoPres26()}catch(e){}}}}
 /* ================= MEJORAS (dic 2026) =================
    Cifras sin contradicciones, palabras simples, anotar en bolívares, categorías ordenadas por uso,
    proyección del mes, «pagar $50 más a la tarjeta», hitos que se celebran y confirmación visual al registrar.
@@ -1863,7 +1895,7 @@ function festejo(msg){let e=$('festejo');if(!e){document.body.insertAdjacentHTML
 function hitosInit(){const H=D&&D.cfg&&(D.cfg.hitos||(D.cfg.hitos={}));if(H&&H.aho==null){H.aho=Math.floor((D.sav.total||0)/1000);const ini=num(D.cfg.tarjeta_saldo_inicial);if(ini>0&&D.card)H.card=Math.max(0,Math.floor((ini-D.card.bal)/ini*4)*25);saveLocal()}}
 /* ================= INICIO ================= */
 const h=location.hash.slice(1);
-D=loadLocal()||demoData();fixData();migrarDic26();fixData();hitosInit();setStatus();go(VIEWS[h]?h:'resumen');bkBanner();setTimeout(()=>{inicioSimple();render()},0);
+D=loadLocal()||demoData();fixData();migrarDic26();fixData();migrarPres26();fixData();hitosInit();setStatus();go(VIEWS[h]?h:'resumen');bkBanner();setTimeout(()=>{inicioSimple();render()},0);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 

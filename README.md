@@ -21,3 +21,7 @@ Usa el botón 💾 de la app para guardar o cargar un respaldo.
 ### Traído de la versión de Claude (2 dic 2026)
 - **Ahorro automático**: el Fondo de Ahorro ya no se escribe a mano; es lo que sobra del ingreso del mes después de los gastos y la tarjeta (etiqueta «automático»).
 - **Día a día por frecuencia**: mercado se reparte por quincena; gasolina y salidas por semana, con aviso si lo que sueles gastar no cabe en el presupuesto.
+
+### Presupuesto nuevo (2 dic 2026)
+- Se aplica una vez en el teléfono el presupuesto armado en el Google Sheet: Alquiler $400, Condominio $60, Internet $30, Mercado $190, Club $80, Gasolina $30, Psicóloga $120, Tarjeta $150, Salidas $140, Familia $100, Sra. servicio $30; Fondo de Ahorro automático ($350). Total $1.680.
+- Pagos fijos y recordatorios nuevos (Alquiler día 5, Internet y Tarjeta día 7, Condominio y Club día 15). Con aviso y botón Deshacer.
