@@ -1278,12 +1278,13 @@ function snapshot(k){const nw=netWorth();const mes=mesLbl(k||curKey());const ex=
 
 /* ================= CÁLCULOS ================= */
 const cats=()=>{const l=D.bud.map(b=>b.c);if(!l.includes('Otro'))l.push('Otro');return l};
-const CARD='Tarjeta de Crédito BoFA';
+const CARD='Tarjeta de Crédito BoFA',SAVC='Fondo de Ahorro';
 const budRaw=c=>(D.bud.find(b=>b.c===c)||{v:0}).v;
 function cardBud(k){const base=num(D.cfg.tarjeta_presupuesto_base)||300,min=num(D.cfg.tarjeta_pago_minimo)||0;
-  const others=D.bud.reduce((a,b)=>a+(b.c===CARD||ty(b.c)==='fuera'?0:b.v),0);const L=incOf(k),got=L.reduce((a,t)=>a+t.a,0),plan=num(D.cfg.plan_mensual)||0;const inc=L.some(t=>t.k==='Sueldo')?got:plan+got; /* sin sueldo registrado aún: usa el planificado */
-  const v=Math.max(min,Math.min(base,inc-others));return{v,base,min,cut:base-v,inc,others,floor:v===min&&inc-others<min}}
-const budOf=(c,k)=>c===CARD?cardBud(k||S.cur).v:budRaw(c);
+  const others=D.bud.reduce((a,b)=>a+(b.c===CARD||b.c===SAVC||ty(b.c)==='fuera'?0:b.v),0); /* el ahorro no entra: es lo que sobra */const L=incOf(k),got=L.reduce((a,t)=>a+t.a,0),plan=num(D.cfg.plan_mensual)||0;const inc=L.some(t=>t.k==='Sueldo')?got:plan+got; /* sin sueldo registrado aún: usa el planificado */
+  const v=Math.max(min,Math.min(base,inc-others));return{v,base,min,cut:base-v,inc,others,sav:Math.max(0,inc-others-v),floor:v===min&&inc-others<min}}
+/* ahorro automático: ingreso del mes − gastos − tarjeta */
+const budOf=(c,k)=>c===CARD?cardBud(k||S.cur).v:c===SAVC?cardBud(k||S.cur).sav:budRaw(c);
 const txOf=k=>D.tx.filter(t=>t.d.startsWith(k));
 const incOf=k=>D.inc.filter(t=>t.d.startsWith(k));
 function totals(k){const by={};cats().forEach(c=>by[c]=0);txOf(k).forEach(t=>by[t.c]=(by[t.c]||0)+t.a);
@@ -1337,6 +1338,7 @@ function rResumen(){const T=totals(S.cur);const byK={};incOf(S.cur).forEach(i=>b
   if(T.est)A.push(['b','💼',`Aún no registras lo que te pagaron en ${mLabel(S.cur).toLowerCase()}. Toca <b>Ingreso del mes</b> para agregarlo.`]);
   if(T.left<0)A.push(['r','⚠️',`Saliste <b>${fmt(-T.left)}</b> por encima de tu ingreso este mes.`]);
   const cb=cardBud(S.cur);if(cb.cut>0)A.push([cb.floor?'r':'b','💳',`${T.est?'Con tu sueldo planificado':'Con lo que te pagaron'} (${fmt(cb.inc)}) no alcanza para todo el presupuesto, así que bajé el pago a la tarjeta de ${fmt(cb.base)} a <b>${fmt(cb.v)}</b>.${cb.floor?` Llegó al mínimo (${fmt(cb.min)}): todavía faltan ${fmt(cb.others+cb.min-cb.inc)} que tendrás que recortar de otra categoría.`:''}`]);
+  if(cb.sav>0)A.push(['g','💰',`Con ${T.est?'tu sueldo planificado':'lo que te pagaron'} (${fmt(cb.inc)}), tu ahorro de este mes es <b>${fmt(cb.sav)}</b>: lo que sobra después de tus gastos. Se ajusta solo cada mes.`]);
   const over=[],near=[];D.bud.forEach(b=>{const bv=budOf(b.c,S.cur);if(!bv||ty(b.c)==='ahorro'||ty(b.c)==='fuera')return;const s=by[b.c]||0,p=s/bv;if(p>1.001)over.push([b.c,s-b.v]);else if(p>=0.8&&p<1)near.push([b.c,Math.round(p*100)])});
   over.forEach(([c,v])=>A.push(['r','🚨',`<b>${esc(c)}</b> se pasó del presupuesto por <b>${fmt(v)}</b>.`]));
   near.forEach(([c,p])=>A.push(['a','🟡',`Ya usaste el <b>${p}%</b> de <b>${esc(c)}</b>. Ve con calma lo que queda del mes.`]));
@@ -1373,9 +1375,8 @@ function rResumen(){const T=totals(S.cur);const byK={};incOf(S.cur).forEach(i=>b
 }
 /* tasa de ahorro: Fondo de Ahorro + lo que pagas a la tarjeta por encima del mínimo */
 const REALLOC=[{c:'Fondito Salidas y Ocio',to:60,d:'Salidas: de $100 a $60'},{c:'Mercado / Comida',to:175,d:'Menú semanal, menos delivery'},{c:'Cuota del Club',to:50,d:'Si consigues la cuota especial'},{c:'Para familia',to:100,d:'Solo si es posible'}];
-const SAVC='Fondo de Ahorro';
 function rateInfo(k){const T=totals(k),pct=num(D.cfg.tasa_objetivo)||20,inc=T.eff,goal=inc*pct/100,min=num(D.cfg.tarjeta_pago_minimo)||0;
-  const realCard=Math.max(0,T.debt-min),real=T.sav+realCard;const cb=cardBud(k),planSav=budRaw(SAVC),planCard=Math.max(0,cb.v-min),plan=planSav+planCard;
+  const realCard=Math.max(0,T.debt-min),real=T.sav+realCard;const cb=cardBud(k),planSav=cb.sav,planCard=Math.max(0,cb.v-min),plan=planSav+planCard;
   return{T,pct,inc,goal,min,realSav:T.sav,realCard,real,planSav,planCard,plan,cb}}
 function rRate(){const R=rateInfo(S.cur),p=v=>R.inc?v/R.inc*100:0,rp=p(R.real),pp=p(R.plan);
   $('rtSub').innerHTML=`Cuenta tu <b>Fondo de Ahorro</b> + lo que pagas a la tarjeta <b>por encima del mínimo</b> (${fmt(R.min)}). Ingreso ${fmt(R.inc)}${R.T.est?' (plan)':''}.`;
@@ -1400,22 +1401,26 @@ function rRate(){const R=rateInfo(S.cur),p=v=>R.inc?v/R.inc*100:0,rp=p(R.real),p
     +`<div class="sug"><div style="font-size:18px">💼</div><div><b>Ingreso extra de ${fmt(Math.ceil(gp/0.2/5)*5)}</b><small>Si ahorras el 20% de cada ingreso extra, esto solo cubre la diferencia</small></div><span></span></div>`
     +`<div style="color:var(--muted);font-size:11.5px;margin-top:6px">"Aplicar" baja el presupuesto de esa categoría y pasa la diferencia a tu Fondo de Ahorro. Subir solo el pago a la tarjeta no alcanza: tu ingreso ya está todo asignado, primero hay que recortar algo.</div>`;
   $('rtSug').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.r];reallocate(o.b,o.to)})}
-function reallocate(b,to){const f=D.bud.find(x=>x.c===SAVC);if(!f)return toast('No encuentro Fondo de Ahorro en tu presupuesto');const d=b.v-to;
-  return act(`${b.c} → ${fmt(to)} · Fondo de Ahorro → ${fmt(f.v+d)}`,async()=>{await put(`'Gastos del mes'!G${b.row}`,[[to]]);await put(`'Gastos del mes'!G${f.row}`,[[f.v+d]])},()=>{b.v=to;f.v+=d})}
+function reallocate(b,to){const d=b.v-to; /* el ahorro es automático: al bajar la categoría, sube solo */
+  return act(`${b.c} → ${fmt(to)} · +${fmt(d)} a tu ahorro`,()=>put(`'Gastos del mes'!G${b.row}`,[[to]]),()=>{b.v=to})}
 /* ---- puedes gastar hoy ---- */
 const DAILY=['Mercado / Comida','Gasolina','Fondito Salidas y Ocio','Otros'];
+/* cada cuánto gasta Cesar en cada categoría y cuánto suele usar (u) */
+const FREQ={'Mercado / Comida':{n:'quincena',d:15,u:100},'Gasolina':{n:'semana',d:7,u:10},'Fondito Salidas y Ocio':{n:'semana',d:7,u:20},'Otros':{n:'semana',d:7,u:0}};
 const daysIn=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m,0).getDate()};
 function rDaily(){const k=S.cur,ck=curKey(),T=totals(k),days=daysIn(k);
   const left=k===ck?days-(+today().slice(8))+1:k>ck?days:0,el=days-left;
-  const cs=DAILY.filter(c=>budRaw(c)>0||(T.by[c]||0)>0).map(c=>{const b=budRaw(c),s=T.by[c]||0,r=b-s;return{c,b,s,r,pd:left?Math.max(0,r)/left:0}});
+  const cs=DAILY.filter(c=>budRaw(c)>0||(T.by[c]||0)>0).map(c=>{const f=FREQ[c]||{n:'semana',d:7,u:0},b=budRaw(c),s=T.by[c]||0,r=b-s,need=f.u*days/f.d;
+    const tip=!f.u?'':need>b+0.5?`<div style="font-size:11.5px;margin-top:5px" class="warn">Sueles usar ${fmt(f.u)} por ${f.n}: al mes son ~${fmt(need)} y tienes ${fmt(b)}</div>`:`<div style="font-size:11.5px;margin-top:5px;color:var(--muted)">Sueles usar ${fmt(f.u)} por ${f.n} (~${fmt(need)} al mes) ✓</div>`;
+    return{c,f,b,s,r,tip,pd:left?Math.max(0,r)/Math.max(1,left/f.d):0}});
   const B=cs.reduce((a,x)=>a+x.b,0),Sp=cs.reduce((a,x)=>a+x.s,0),rem=cs.reduce((a,x)=>a+Math.max(0,x.r),0),pd=left?rem/left:0;
-  $('dSub').textContent='Mercado, gasolina, salidas y otros: lo que te queda repartido en los días que faltan. Fijos, tarjeta y ahorro no cuentan aquí.';
+  $('dSub').textContent='Lo que te queda repartido según cada cuánto gastas: gasolina y ocio por semana, mercado por quincena. Fijos, tarjeta y ahorro no cuentan aquí.';
   if(!left){$('dTitle').textContent='Gasto diario de '+mLabel(k).toLowerCase();$('dBig').innerHTML=`<span class="${B-Sp>=0?'pos':'neg'}">${fmt(B-Sp)}</span>`;
     $('dBigF').textContent=B-Sp>=0?'te sobró en estas categorías':'te pasaste en estas categorías'}
-  else{$('dTitle').textContent=k===ck?'Puedes gastar hoy':'Por día en '+mLabel(k).toLowerCase();$('dBig').innerHTML=`<span class="${pd>0?'':'neg'}">${fmt(pd)}</span>`;
+  else{$('dTitle').textContent=k===ck?'Tu dinero del día a día':'Día a día en '+mLabel(k).toLowerCase();$('dBig').innerHTML=`<span class="${rem>0?'':'neg'}">${fmt(rem)}</span>`;
     const ideal=B*el/days,diff=ideal-Sp;
-    $('dBigF').innerHTML=`por día · quedan <b>${left}</b> día${left>1?'s':''} y ${fmt(rem)}`+(k===ck&&el>0?`<br>${diff>=0?`<span class="pos">Vas ${fmt(diff)} por debajo del ritmo</span>`:`<span class="neg">Vas ${fmt(-diff)} por encima del ritmo</span>`}`:'')}
-  $('dRows').innerHTML=cs.map(x=>`<div class="drow"><div class="em" style="width:30px;height:30px;border-radius:9px;background:var(--surface3);display:grid;place-items:center">${ic(x.c)}</div><div><div class="nm"><span>${esc(x.c)}</span><small class="num">${fmt(x.s)} / ${fmt(x.b)}</small></div><div class="bar ${x.r<0?'over':''}"><i style="width:${x.b?Math.min(100,x.s/x.b*100):100}%"></i></div></div><div class="pd num">${x.r<0?`<span class="neg">−${fmt(-x.r)}</span><small>pasado</small>`:left?`${fmt(x.pd)}<small>por día</small>`:`${fmt(x.r)}<small>sobró</small>`}</div></div>`).join('')||'<div style="color:var(--muted)">No hay presupuesto en estas categorías.</div>'}
+    $('dBigF').innerHTML=`te quedan para <b>${left}</b> día${left>1?'s':''} en estas categorías`+(k===ck&&el>0?`<br>${diff>=0?`<span class="pos">Vas ${fmt(diff)} por debajo del ritmo</span>`:`<span class="neg">Vas ${fmt(-diff)} por encima del ritmo</span>`}`:'')}
+  $('dRows').innerHTML=cs.map(x=>`<div class="drow"><div class="em" style="width:30px;height:30px;border-radius:9px;background:var(--surface3);display:grid;place-items:center">${ic(x.c)}</div><div><div class="nm"><span>${esc(x.c)}</span><small class="num">${fmt(x.s)} / ${fmt(x.b)}</small></div><div class="bar ${x.r<0?'over':''}"><i style="width:${x.b?Math.min(100,x.s/x.b*100):100}%"></i></div>${x.tip}</div><div class="pd num">${x.r<0?`<span class="neg">−${fmt(-x.r)}</span><small>pasado</small>`:left?`${fmt(x.pd)}<small>por ${x.f.n}</small>`:`${fmt(x.r)}<small>sobró</small>`}</div></div>`).join('')||'<div style="color:var(--muted)">No hay presupuesto en estas categorías.</div>'}
 
 /* ---- cierre de mes ---- */
 function closeKey(){const d=+today().slice(8),ck=curKey(),dim=daysIn(ck);if(d>dim-3)return ck;
@@ -1445,7 +1450,7 @@ function openClose(k){const T=totals(k),RI=rateInfo(k),rp=RI.inc?RI.real/RI.inc*
   $('clSave').textContent=closed?'📸 Actualizar foto':'📸 Guardar foto y cerrar mes';$('mClose').classList.add('on')}
 
 /* ---- fondo de emergencia (parte de tus ahorros) ---- */
-function efInfo(){const m=num(D.cfg.emergencia_meses)||2,mo=totals(curKey()).budTot-budRaw(SAVC),goal=mo*m,have=D.sav.total,gap=Math.max(0,goal-have);
+function efInfo(){const m=num(D.cfg.emergencia_meses)||2,mo=totals(curKey()).budTot-budOf(SAVC,curKey()),goal=mo*m,have=D.sav.total,gap=Math.max(0,goal-have);
   const R=rateInfo(curKey());return{m,mo,goal,have,gap,pct:goal?Math.min(100,have/goal*100):0,monthly:R.planSav}}
 function rEF(){const E=efInfo();
   $('efSub').innerHTML=`Cuántos meses de gastos cubre tu ahorro si algo pasa. Tu gasto mensual presupuestado (sin ahorro) es <b>${fmt(E.mo)}</b>.`;
@@ -1495,8 +1500,8 @@ function rGastos(){const T=totals(S.cur);
     return `<div style="font-size:11.5px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 2px">${lbl}</div>`+cs.map(c=>{
       const b=budOf(c),s=T.by[c]||0,p=b?s/b*100:(s?100:0),over=s>b&&t!=='ahorro'&&t!=='fuera',rest=b-s,bo=D.bud.find(x=>x.c===c);
       const tag=t==='fuera'?'<small style="color:var(--muted)">no suma</small>':t==='ahorro'?(s>=b?`<small class="pos">+${fmt(s-b)} extra</small>`:`<small class="warn">faltan ${fmt(b-s)}</small>`):over?`<small class="neg">+${fmt(-rest)} pasado</small>`:`<small style="color:var(--muted)">quedan ${fmt(rest)}</small>`;
-      const cbn=c===CARD?cardBud(S.cur):null;const nm=cbn&&cbn.cut>0?`${esc(c)} <span class="pill a" title="Recortado porque el ingreso no alcanza">−${fmt(cbn.cut)} ajuste</span>`:esc(c);
-      return `<div class="cat"><div class="em">${ic(c)}</div><div><div class="nm"><span>${nm}</span><small class="num">${fmt(s)}${t==='fuera'?'':' / '+(editBud&&bo?`<input class="bud num" data-b="${esc(c)}" value="${c===CARD?cbn.base:b}" title="${c===CARD?'Pago base de la tarjeta (se recorta solo si el ingreso no alcanza)':''}">`:fmt(b))}</small></div><div class="bar ${t==='ahorro'?'save':over?'over':''}"><i style="width:${Math.min(100,p)}%"></i></div></div><div class="rt num">${t==='fuera'?'':Math.round(p)+'%'}${tag}</div></div>`}).join('')}).join('');
+      const cbn=c===CARD?cardBud(S.cur):null;const nm=cbn&&cbn.cut>0?`${esc(c)} <span class="pill a" title="Recortado porque el ingreso no alcanza">−${fmt(cbn.cut)} ajuste</span>`:c===SAVC?`${esc(c)} <span class="pill g" title="Lo que sobra de tu ingreso después de tus gastos">automático</span>`:esc(c);
+      return `<div class="cat"><div class="em">${ic(c)}</div><div><div class="nm"><span>${nm}</span><small class="num">${fmt(s)}${t==='fuera'?'':' / '+(editBud&&bo&&c!==SAVC?`<input class="bud num" data-b="${esc(c)}" value="${c===CARD?cbn.base:b}" title="${c===CARD?'Pago base de la tarjeta (se recorta solo si el ingreso no alcanza)':''}">`:fmt(b))}</small></div><div class="bar ${t==='ahorro'?'save':over?'over':''}"><i style="width:${Math.min(100,p)}%"></i></div></div><div class="rt num">${t==='fuera'?'':Math.round(p)+'%'}${tag}</div></div>`}).join('')}).join('');
   $('catList').querySelectorAll('input.bud').forEach(i=>i.onchange=()=>{const v=Math.max(0,+i.value||0);if(i.dataset.b===CARD)return saveCfg(`Pago base de la tarjeta: ${fmt(v)}`,c=>c.tarjeta_presupuesto_base=v);const b=D.bud.find(x=>x.c===i.dataset.b);setBud(b,v)});
   $('editBud').textContent=editBud?'✓ Listo':'✏️ Ajustar presupuesto';
   const list0=txOf(S.cur);const cs=['Todas',...new Set(list0.map(t=>t.c))];if(!cs.includes(txFilter))txFilter='Todas';

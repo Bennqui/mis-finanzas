@@ -17,3 +17,7 @@ Usa el botón 💾 de la app para guardar o cargar un respaldo.
 - Celebraciones al pagar 25/50/75/100 % de la tarjeta y por cada $1.000 ahorrados; destello en las cifras al registrar.
 - Prueba automática: `tareas/prueba-app.py` (se corre sola en cada cambio).
 - Versión anterior en la rama `antes-mejoras`.
+
+### Traído de la versión de Claude (2 dic 2026)
+- **Ahorro automático**: el Fondo de Ahorro ya no se escribe a mano; es lo que sobra del ingreso del mes después de los gastos y la tarjeta (etiqueta «automático»).
+- **Día a día por frecuencia**: mercado se reparte por quincena; gasolina y salidas por semana, con aviso si lo que sueles gastar no cabe en el presupuesto.
