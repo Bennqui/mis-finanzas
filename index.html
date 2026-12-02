@@ -774,7 +774,7 @@ html[data-tema=claro] .tiles button b{color:var(--text)!important}
   <path d="M16 3.13a4 4 0 0 1 0 7.75" /></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
   <path d="M7 2v20" />
   <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" /></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
-  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01" />
+  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" /></symbol><symbol id="i-award" viewBox="0 0 24 24"><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526" /><circle cx="12" cy="8" r="6" /></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01" />
   <path d="M2 8.82a15 15 0 0 1 20 0" />
   <path d="M5 12.859a10 10 0 0 1 14 0" />
   <path d="M8.5 16.429a5 5 0 0 1 7 0" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" />
@@ -1766,7 +1766,7 @@ $('bkSave').onclick=()=>{const n=$('bkName').value.trim(),s=+$('bkSav').value,er
       - Sueldo de diciembre 2026: $1.680 (si aún no estaba registrado).
       Antes de cambiar nada guarda una copia («mf-antes-dic26») para poder deshacer desde la tarjeta que lo explica.
    2) Inicio más simple: lo esencial arriba y lo demás en «Ver más de tu mes». */
-ICON['Psicóloga']='🧠';TYPE['Psicóloga']='fijo';
+ICON['Psicóloga']='💙';ICON['Para familia']='👥';TYPE['Psicóloga']='fijo';
 /* pago de la tarjeta distinto en un mes concreto: cfg.tarjeta_mes = {'AAAA-MM': monto} */
 {const f=cardBud;cardBud=function(k){const o=(D.cfg.tarjeta_mes||{})[k||S.cur];if(o==null)return f(k);const b0=D.cfg.tarjeta_presupuesto_base;D.cfg.tarjeta_presupuesto_base=o;try{return f(k)}finally{D.cfg.tarjeta_presupuesto_base=b0}}}
 if(!JSON_KEYS.includes('tarjeta_mes'))JSON_KEYS.push('tarjeta_mes');
