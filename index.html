@@ -2096,7 +2096,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   const n=reto();q('#retoN').textContent=n+'/7';q('#retoS').textContent=n>=7?'¡Lo lograste! Sigue así o empieza de nuevo el reto.':'Días seguidos sin compras pequeñas (menos de $5) fuera de tus fijos.';
   q('#retoD').innerHTML=Array.from({length:7},(_,i)=>`<i class="${i<n?'on':''}" style="animation-delay:${i*.06}s"></i>`).join('');paintBcv()}
  function alerts(){if(S.cur!==curKey())return;const k=S.cur,T=totals(k),x=X();let msg=null;
-  D.bud.forEach(b=>{const c=b.c,bv=budOf(c,k);if(!bv||ty(c)==='ahorro'||ty(c)==='fuera')return;const p=(T.by[c]||0)/bv,lv=p>=1?100:p>=.8?80:0;if(!lv)return;const key=k+'|'+c+'|'+lv;if(x.al[key])return;x.al[key]=1;if(!msg||lv===100)msg=lv===100?`🚨 ${c}: ya pasaste tu presupuesto (${fmt(T.by[c])} de ${fmt(bv)})`:`⚠️ ${c}: llevas el ${Math.round(p*100)}% del presupuesto`});
+  D.bud.forEach(b=>{const c=b.c,bv=budOf(c,k);if(!bv||ty(c)==='ahorro'||ty(c)==='fuera')return;const p=(T.by[c]||0)/bv,lv=p>1.005?100:(ty(c)==='fijo'||ty(c)==='deuda')?0:p>=.8?80:0;if(!lv)return;const key=k+'|'+c+'|'+lv;if(x.al[key])return;x.al[key]=1;if(!msg||lv===100)msg=lv===100?`🚨 ${c}: ya pasaste tu presupuesto (${fmt(T.by[c])} de ${fmt(bv)})`:`⚠️ ${c}: llevas el ${Math.round(p*100)}% del presupuesto`});
   if(msg){saveLocal();setTimeout(()=>toast(msg),700)}}
 
  /* ---------- tu mes en historia ---------- */
@@ -2364,6 +2364,85 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  const _rs=window.rShared;window.rShared=function(){_rs.apply(this,arguments);try{setupFam();paintFam()}catch(e){console.error(e)}};
 
  try{if(S.view==='gastos'||S.view==='compartidos'){render();$('title').textContent=VIEWS[S.view][0];$('subtitle').textContent=VIEWS[S.view][1]}}catch(e){}
+})();
+</script>
+<!-- ===== Capa v8 «Inicio corto» (dic 2026): día a día por quincena (mercado 1 y 15) y por semana (salidas, gasolina, hormiga); Inicio con lo esencial ===== -->
+<style>
+#v-resumen>#pres26,#v-resumen>#dic26{order:-10}
+#v-resumen>#v8hero{order:-9}
+#v-resumen>#v6empty{order:-8}
+#v-resumen>.card:has(#dRows){order:-7}
+#v-resumen>#closeBox{order:-6}
+#v-resumen>.grid:has(#remList){order:-5;grid-template-columns:minmax(0,1fr)!important}
+#v-resumen>#banner{order:-4}
+#v-resumen>#masMes{order:10}
+#pres26 ul,#pres26 .sub,#dic26 ul,#dic26 .sub{display:none}
+.v8hero{cursor:pointer}
+.v8hero .big{font-size:36px;font-weight:800;margin:2px 0 4px}
+.v8hero .ln{color:var(--muted);font-size:13px;line-height:1.5}
+.card:has(#dRows) .daily{display:block}
+.card:has(#dRows) .daily>div:first-child{display:none}
+.v8d{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.v8d:last-child{border-bottom:0;padding-bottom:0}
+.v8d .em{width:36px;height:36px;border-radius:11px;background:var(--surface3);display:grid;place-items:center;flex:none;font-size:16px}
+.v8d .t{flex:1;min-width:0}.v8d .t b{display:block;font-size:14.5px}
+.v8d .t small,.v8d .v small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.v8d .v{text-align:right;flex:none}.v8d .v b{font-size:20px;font-weight:800}
+#remList .rem.v8hide{display:none}
+</style>
+<script>
+(function(){
+ const money=a=>fmt(a,Math.abs(a%1)>0.004?2:0);
+ const short=c=>String(c).replace('Fondito ','').split(' /')[0];
+ const dstr=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+ const DIA=['dom','lun','mar','mié','jue','vie','sáb'];
+
+ /* ---------- Tu dinero del día a día ---------- */
+ window.rDaily=function(){const k=S.cur,ck=curKey(),T=totals(k),dim=daysIn(k),cur=k===ck,past=k<ck,day=cur?+today().slice(8):past?dim+1:1;
+  const [y,m]=k.split('-').map(Number),L=[];
+  $('dTitle').textContent=cur?'Tu dinero del día a día':'Día a día en '+mLabel(k).toLowerCase();
+  $('dSub').textContent='Mercado por quincena (compras del 1 y del 15) · salidas, gasolina y gastos hormiga por semana';
+  /* mercado: compra del 1 (días 1–11) y compra del 15 (días 12 en adelante) */
+  const M='Mercado / Comida',bM=budRaw(M),tM=txOf(k).filter(t=>t.c===M);
+  if(bM>0||tM.length){const q1=tM.filter(t=>+t.d.slice(8)<12).reduce((a,t)=>a+t.a,0),s=tM.reduce((a,t)=>a+t.a,0),q2=s-q1,rest=bM-s;
+   const pend=[];if(!q1&&day<12)pend.push('1');if(!q2&&!past)pend.push('15');
+   let v,sub;
+   if(rest<0){v=`<b class="neg">−${money(-rest)}</b><small>te pasaste</small>`;sub='Pasaste el presupuesto del mes'}
+   else if(past){v=`<b class="pos">${money(rest)}</b><small>sobró</small>`;sub=`Gastaste ${money(s)} de ${fmt(bM)}`}
+   else if(pend.length){v=`<b>${money(rest/pend.length)}</b><small>disponible</small>`;sub=`Para tu compra del ${pend[0]} ${MES3[m-1]}`+(pend.length>1?' (y otro tanto para la del 15)':'')}
+   else{v=`<b>${money(rest)}</b><small>sobra</small>`;sub='Ya hiciste tus 2 compras: queda para extras'}
+   L.push({c:M,n:'Mercado',sub,v,mes:`${money(s)} de ${fmt(bM)} en el mes`})}
+  /* semanales: lunes a domingo; lo que queda del mes se reparte entre las semanas que faltan */
+  ['Fondito Salidas y Ocio','Gasolina','Otros'].forEach(c=>{const b=budRaw(c),tx=txOf(k).filter(t=>t.c===c);if(!(b>0)&&!tx.length)return;
+   const s=tx.reduce((a,t)=>a+t.a,0),nm=c==='Otros'?'Gastos hormiga':short(c);let v,sub;
+   if(past||!cur&&!past){const r=b-s;v=r<0?`<b class="neg">−${money(-r)}</b><small>te pasaste</small>`:`<b${past?' class="pos"':''}>${money(r)}</b><small>${past?'sobró':'para el mes'}</small>`;sub=`${money(s)} de ${fmt(b)}`}
+   else{const hoy=new Date(y,m-1,day),ini=new Date(hoy);ini.setDate(hoy.getDate()-((hoy.getDay()+6)%7));const ks=dstr(ini);
+    const fin=new Date(ini);fin.setDate(ini.getDate()+6);let wl=0;for(let d=new Date(ini);d.getMonth()===m-1||d<hoy;d.setDate(d.getDate()+7)){if(d.getFullYear()>y||d.getFullYear()===y&&d.getMonth()>m-1)break;wl++}wl=Math.max(1,wl);
+    const antes=tx.filter(t=>t.d<ks).reduce((a,t)=>a+t.a,0),sem=s-antes,cupo=Math.max(0,b-antes)/wl,r=cupo-sem;
+    const hasta=fin.getMonth()===m-1?`hasta el dom ${fin.getDate()}`:'hasta fin de mes';
+    v=r<0?`<b class="neg">−${money(-r)}</b><small>te pasaste esta semana</small>`:`<b>${money(r)}</b><small>esta semana</small>`;
+    sub=`${sem?`Gastaste ${money(sem)} de ${money(cupo)} · `:`Cupo ${money(cupo)} · `}${hasta}`}
+   L.push({c,n:nm,sub,v,mes:`${money(s)} de ${fmt(b)} en el mes`})});
+  $('dRows').innerHTML=L.length?L.map(x=>`<div class="v8d"><span class="em">${ic(x.c)}</span><div class="t"><b>${esc(x.n)}</b><small>${x.sub}</small><small>${x.mes}</small></div><div class="v">${x.v}</div></div>`).join(''):'<div style="color:var(--muted)">No hay presupuesto en estas categorías.</div>'};
+
+ /* ---------- Inicio: arriba lo esencial, lo demás en «Ver más de tu mes» ---------- */
+ function inicioCorto(){const V=$('v-resumen');if(!V)return;
+  let h=$('v8hero');if(!h){V.insertAdjacentHTML('afterbegin','<div class="card v8hero" id="v8hero" title="Ver gastos"><div class="sub" style="margin:0" id="v8hS"></div><div class="big num" id="v8hV"></div><div class="bar big-bar" id="v8hBar" style="margin:8px 0"><i id="v8hB"></i></div><div class="ln" id="v8hL"></div></div>');h=$('v8hero');h.onclick=()=>go('gastos')}
+  const T=totals(S.cur),bud=Math.max(0,T.budTot-budOf(SAVC)),g=T.consumo,left=bud-g;
+  $('v8hS').textContent=(left>=0?'Te quedan para gastar en ':'Te pasaste en ')+mLabel(S.cur).toLowerCase();
+  $('v8hV').innerHTML=`<span class="${left<0?'neg':''}">${money(Math.abs(left))}</span>`;
+  $('v8hB').style.width=Math.min(100,bud?g/bud*100:0)+'%';$('v8hBar').classList.toggle('over',left<0);
+  $('v8hL').innerHTML=`Gastado ${money(g)} de ${fmt(bud)} · Ingreso ${fmt(T.income||T.plan)}${T.income?'':' (plan)'} · Ahorro ${fmt(budOf(SAVC))}`;
+  /* a «Ver más»: alertas, cifras, dólar BCV y patrimonio */
+  const IN=$('masMes')&&$('masMes').querySelector('.in');
+  if(IN){const kp=$('kIncomeCard')&&$('kIncomeCard').parentElement,pat=$('rNet')&&$('rNet').closest('.card');
+   [$('topAl'),kp,$('bcvMini'),pat].filter(Boolean).forEach(n=>{if(n.parentNode!==IN)IN.appendChild(n)});
+   const s=$('masMes').querySelector('summary span');if(s)s.textContent='Alertas, ahorro, gráficas, dólar BCV, patrimonio y más'}
+  /* próximos pagos: solo los 2 pendientes más cercanos */
+  let n=0;[...$('remList').querySelectorAll('.rem')].forEach(r=>{const hide=r.classList.contains('paid')||n>=2;if(!hide)n++;r.classList.toggle('v8hide',hide)});
+  if(!n&&$('remList').querySelector('.rem'))$('remList').insertAdjacentHTML('beforeend','<div class="v7empty">✓ Todo pagado este mes</div>')}
+ const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen'){try{inicioCorto()}catch(e){console.error(e)}}};
+ try{if(S.view==='resumen')render()}catch(e){}
 })();
 </script>
 </body>
