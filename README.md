@@ -7,6 +7,7 @@ Este repositorio no contiene datos personales: lo que registras se guarda solo e
 Usa el botón 💾 de la app para guardar o cargar un respaldo.
 
 ## Cambios
+- 4 dic 2026 · **Tu ahorro** (en «Más» y en Meta): fija cuánto ahorras este mes (diciembre 2026: $300; lo que sobre queda como «Libre») o déjalo automático; y **🆘 Sacar del ahorro** para emergencias (de Ahorro o Binance Earn, con motivo e historial; opcionalmente se anota como gasto fuera del presupuesto).
 - 4 dic 2026 · **Salidas y Ocio $150** (+$10), sale del Fondo de Ahorro automático. Una vez, con aviso y Deshacer.
 - 4 dic 2026 · **Gasolina $40** ($10 por semana × 4), sale del Fondo de Ahorro automático. Se aplica una vez en el teléfono, con aviso y Deshacer.
 - 4 dic 2026 · **Pagos del mes de un toque** (reemplaza «Próximos pagos» en Inicio): alquiler, wifi, tarjeta, condominio, Club Italo, luz (sin fecha fija hasta definirla), Sra. servicio y mercado del 1 y del 15 ($100 cada uno). Botón «Pagar $X» lo registra al instante; ✎ para otro monto. Muestra cuántos pagaste y cuánto falta.

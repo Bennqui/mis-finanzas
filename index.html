@@ -738,6 +738,12 @@ html[data-tema=claro] .dock{background:var(--glass)!important;box-shadow:0 10px 
 .v12row .p .ot{min-height:38px;width:38px;border-radius:11px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font:inherit}
 .v12row.done{opacity:.55}.v12row.done .em{background:var(--surface2);color:var(--muted)}
 </style>
+<style id="v15">
+#mAho .acts{position:sticky;bottom:0;z-index:3;background:var(--surface)!important;margin:16px -22px 0;padding:12px 22px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border)}
+#mAho .sheet{padding-bottom:0!important}
+.v15h{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px}.v15h:last-child{border-bottom:0}
+.v15h small{display:block;color:var(--muted);font-size:12.5px}
+</style>
 </head>
 <body><svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" />
   <path d="m12 5 7 7-7 7" /></symbol><symbol id="i-baby" viewBox="0 0 24 24"><path d="M9 12h.01" />
@@ -2746,6 +2752,59 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   else{let old=null;try{old=JSON.parse(localStorage.getItem('mf-antes-ocio150'))}catch(x){}if(!old)return toast('No encontré la copia anterior');old.mig_ocio150={deshecho:today()};D=old;fixData();saveLocal();render();aviso();toast('↩︎ Volví a como estaba')}});
  const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen')try{aviso()}catch(e){}};
  try{migrar();render()}catch(e){console.error(e)}
+})();
+</script>
+<div class="modal" id="mAho"><div class="sheet">
+  <h2>🌱 Tu ahorro</h2><div class="sub" id="ahSub"></div>
+  <label>Ahorro de este mes</label>
+  <div style="display:flex;gap:8px"><input class="field num" id="ahMes" type="number" inputmode="decimal" placeholder="Automático"><button class="btn ghost" id="ahAuto" type="button">Automático</button></div>
+  <div class="sub" id="ahMesInfo" style="margin:6px 0 0"></div>
+  <div style="height:1px;background:var(--border);margin:18px 0 4px"></div>
+  <h3 style="margin:10px 0 2px">🆘 Sacar del ahorro</h3><div class="sub" style="margin:0 0 6px">Para una emergencia. Se descuenta de tu total ahorrado y queda en el historial.</div>
+  <input class="field amount-in num" id="ahAmt" type="number" inputmode="decimal" placeholder="$0">
+  <label>¿De dónde sale?</label><div class="chips" id="ahFrom" style="margin-top:0"><button class="chip on" data-f="aho">Ahorro</button><button class="chip" data-f="earn">Binance Earn</button></div>
+  <label>Motivo</label><input class="field" id="ahWhy" placeholder="Ej. médico, reparación del carro…">
+  <div class="toggle on" id="ahGasto" style="margin-top:12px"><div><b>Anotarlo también como gasto</b><small>Fuera del presupuesto: no afecta lo que te queda del mes</small></div><div class="sw"></div></div>
+  <div id="ahHist" style="margin-top:14px"></div>
+  <div class="acts"><button class="btn ghost" data-close>Cerrar</button><button class="btn" id="ahSave">Guardar</button></div>
+</div></div>
+<script>
+/* Capa v15 (4 dic 2026): ahorro de un monto fijo por mes (diciembre 2026: $300) y «Sacar del ahorro» para emergencias. */
+(function(){
+ const q=s=>document.querySelector(s);
+ /* ---------- ahorro fijo del mes: si lo eliges, el ahorro automático no pasa de ese monto ---------- */
+ const fijo=k=>{const m=D&&D.cfg&&D.cfg.ahorro_mes;return m&&m[k]!=null&&m[k]!==''?+m[k]:null};
+ const _cb=window.cardBud;window.cardBud=function(k){const r=_cb.apply(this,arguments),f=fijo(k);if(f!=null&&f<r.sav){r.libre=r.sav-f;r.sav=f}return r};
+ if(D&&!D.mig_aho300){D.cfg.ahorro_mes=Object.assign({},D.cfg.ahorro_mes,{'2026-12':300});D.mig_aho300=today();saveLocal()}
+ /* línea de Inicio: si hay dinero sin asignar, mostrarlo */
+ const _r=window.render;window.render=function(){_r.apply(this,arguments);try{if(S.view==='resumen'&&$('v8hL')){const c=cardBud(S.cur);if(c.libre>0.5&&!/Libre/.test($('v8hL').textContent))$('v8hL').insertAdjacentHTML('beforeend',` · Libre ${fmt(c.libre)}`)}}catch(e){}};
+ /* ---------- hoja «Tu ahorro» ---------- */
+ let from='aho',gasto=true;
+ function abrir(){const k=curKey(),c=cardBud(k),f=fijo(k);from='aho';gasto=true;
+  $('ahSub').innerHTML=`Total ahorrado: <b>${fmt(D.sav.total||0,2)}</b>${D.sav.earn?` · en Binance Earn ${fmt(D.sav.earn,2)}`:''}`;
+  $('ahMes').value=f!=null?f:'';info();$('ahAmt').value='';$('ahWhy').value='';pintar();$('mAho').classList.add('on')}
+ function info(){const k=curKey(),c=_cb(k),v=$('ahMes').value;
+  $('ahMesInfo').innerHTML=v===''?`Automático: lo que sobra de tu ingreso en ${MES[+k.slice(5)-1]} (<b>${fmt(c.sav)}</b>).`:`Ahorrarás <b>${fmt(Math.min(+v,c.sav))}</b> en ${MES[+k.slice(5)-1]}${+v<c.sav?` y te quedarán <b>${fmt(c.sav-+v)}</b> libres`:''}.`}
+ function pintar(){q('#ahFrom').querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.f===from));$('ahGasto').classList.toggle('on',gasto);
+  const H=(D.retiros||[]).slice(-5).reverse();$('ahHist').innerHTML=H.length?`<b style="font-size:13px">Retiros recientes</b>`+H.map(r=>`<div class="v15h"><div>${esc(r.s||'Emergencia')}<small>${ddmm(r.d)} · ${r.f==='earn'?'Binance Earn':'Ahorro'}</small></div><b class="num neg">−${fmt(r.a,2)}</b></div>`).join(''):''}
+ $('ahMes').addEventListener('input',info);
+ $('ahAuto').onclick=()=>{$('ahMes').value='';info()};
+ q('#ahFrom').onclick=e=>{const b=e.target.closest('[data-f]');if(b){from=b.dataset.f;pintar()}};
+ $('ahGasto').onclick=()=>{gasto=!gasto;pintar()};
+ $('ahSave').onclick=()=>{const k=curKey(),v=$('ahMes').value;D.cfg.ahorro_mes=Object.assign({},D.cfg.ahorro_mes);if(v==='')delete D.cfg.ahorro_mes[k];else D.cfg.ahorro_mes[k]=Math.max(0,+v);
+  const a=+$('ahAmt').value;let msg='✓ Ahorro del mes guardado';
+  if(a>0){if(from==='earn'&&a>(D.sav.earn||0)+0.005)return toast('En Binance Earn tienes '+fmt(D.sav.earn||0,2));if(a>(D.sav.total||0)+0.005)return toast('Tu ahorro total es '+fmt(D.sav.total||0,2));
+   const s=$('ahWhy').value.trim();D.sav.base=(+D.sav.base||0)-a;if(from==='earn')D.sav.earn=Math.max(0,(D.sav.earn||0)-a);
+   (D.retiros=D.retiros||[]).push({d:today(),a,s,f:from});msg=`✓ Sacaste ${fmt(a,2)} del ahorro`;
+   if(gasto)D.tx.push({row:nextLocalRow(D.tx),d:today(),c:'Otro',s:'Emergencia'+(s?': '+s:''),a})}
+  fixData();saveLocal();$('mAho').classList.remove('on');render();toast(msg)};
+ /* accesos: en «Más» y en Meta */
+ q('#mMore .tiles').insertAdjacentHTML('beforeend','<button data-aho="1"><span class="e">🌱</span><b>Tu ahorro</b><small>Ahorro del mes y sacar en emergencia</small></button>');
+ q('#mMore [data-aho]').addEventListener('click',e=>{e.stopPropagation();q('#mMore').classList.remove('on');setTimeout(abrir,150)});
+ const pk=$('pkList');if(pk){const h=pk.closest('.card').querySelector('h3');if(h)h.closest('div').insertAdjacentHTML('beforeend','<button class="chip" id="ahBtn" style="margin-top:6px">🆘 Sacar del ahorro</button>');const b=$('ahBtn');if(b)b.onclick=abrir}
+ q('#mAho').onclick=e=>{if(e.target.id==='mAho')q('#mAho').classList.remove('on')};q('#mAho [data-close]').onclick=()=>q('#mAho').classList.remove('on');
+ window.abrirAhorro=abrir;
+ try{render()}catch(e){}
 })();
 </script>
 </body>
