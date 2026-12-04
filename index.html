@@ -704,7 +704,7 @@ html[data-tema=claro] .dock{background:var(--glass)!important;box-shadow:0 10px 
 .v9amts button{flex:1;min-width:60px;min-height:40px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;font-family:var(--fnum);font-weight:800;font-size:15px}
 .v9amts button:active{transform:scale(.95);background:rgba(var(--acc),.15)}
 /* Tarjetas de aviso en Inicio */
-#v-resumen>#v9bk{order:-8}#v-resumen>#v9sem{order:-8}
+#v-resumen>#v9bk{order:-7}#v-resumen>#v9sem{order:-8}
 .v9note{display:flex;gap:12px;align-items:flex-start}
 .v9note .ico{width:40px;height:40px;border-radius:12px;background:rgba(var(--acc),.14);color:var(--blue);display:grid;place-items:center;flex:none;font-size:18px}
 .v9note p{margin:4px 0 0;color:var(--muted);font-size:13.5px;line-height:1.45}
@@ -2638,6 +2638,33 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   else{let old=null;try{old=JSON.parse(localStorage.getItem('mf-antes-pres27'))}catch(x){}if(!old)return toast('No encontré la copia anterior');old.mig_pres27={deshecho:today()};D=old;fixData();saveLocal();render();aviso();toast('↩︎ Volví a como estaba')}});
  const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen')try{aviso()}catch(e){}};
  try{migrar();render()}catch(e){console.error(e)}
+})();
+</script>
+<script>
+/* Capa v11 (4 dic 2026): sueldo de un toque y aviso de cuánto trae el mes que viene. */
+(function(){
+ const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+ const sig=k=>{const[y,m]=k.split('-').map(Number),d=new Date(y,m,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+ const mes=k=>MES[+k.slice(5)-1];
+ function card(id,html){let c=$(id);if(!c){$('v-resumen').insertAdjacentHTML('afterbegin',`<div class="card" id="${id}" style="order:-8"></div>`);c=$(id)}c.innerHTML=html;return c}
+ /* ---------- sueldo de un toque ---------- */
+ function sueldo(){const k=curKey(),id='v11sueldo';
+  if(S.cur!==k||incOf(k).some(t=>t.k==='Sueldo')){const c=$(id);if(c)c.remove();return}
+  const a=planDe(k),dl=diasLab(k);const e=$('v6empty');if(e)e.remove();
+  card(id,`<div class="v9note"><span class="ico">💼</span><div style="flex:1"><b>Sueldo de ${mes(k)}: ${fmt(a)}</b><p>${dl} días laborables × ${fmt(num(D.cfg.sueldo_dia)||80)}. Cuando te paguen, regístralo de un toque.</p>
+   <div class="acts2"><button class="btn" id="v11ok">Registrar ${fmt(a)}</button><button class="btn ghost" id="v11otro">Otro monto</button></div></div></div>`);
+  $('v11ok').onclick=()=>{addInc({d:today(),k:'Sueldo',s:'Earn2Trade',a,acc:ACC}).then(()=>{toast(`✓ Sueldo de ${mes(k)} registrado: ${fmt(a)}`);render()})};
+  $('v11otro').onclick=()=>openTx('ingreso','Sueldo')}
+ /* ---------- el mes que viene: más o menos sueldo ---------- */
+ function proximo(){const k=curKey(),n=sig(k),id='v11prox',key='mf:prox-'+n,dia=+today().slice(8);
+  const a=planDe(k),b=planDe(n),dif=b-a;
+  if(S.cur!==k||dia<20||Math.abs(dif)<1||LS.get(key,'')||!(num(D.cfg.sueldo_dia)>0)){const c=$(id);if(c)c.remove();return}
+  const aho=cardBud(n).sav;
+  const c=card(id,`<div class="v9note"><span class="ico">${dif<0?'📉':'📈'}</span><div style="flex:1"><b>${cap(mes(n))} trae ${diasLab(n)} días laborables</b><p>${dif<0?`Tu sueldo esperado baja a <b>${fmt(b)}</b> (${fmt(-dif)} menos que ${mes(k)}), así que tu ahorro automático ese mes será <b>${fmt(aho)}</b>. Tus gastos no cambian.`:`Tu sueldo esperado sube a <b>${fmt(b)}</b> (+${fmt(dif)}). Ese extra va solo a tu ahorro: <b>${fmt(aho)}</b> ese mes.`}</p>
+   <div class="acts2"><button class="btn ghost" id="v11px">Entendido</button></div></div></div>`);
+  $('v11px').onclick=()=>{LS.set(key,'1');c.remove()}}
+ const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen')try{sueldo();proximo()}catch(e){console.error(e)}};
+ try{if(S.view==='resumen')render()}catch(e){}
 })();
 </script>
 </body>
