@@ -2712,5 +2712,23 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  try{if(S.view==='resumen')render()}catch(e){}
 })();
 </script>
+<script>
+/* Capa v13 · 4 dic 2026: Gasolina $30 → $40 ($10 por semana × 4), sale del Fondo de Ahorro automático. Una vez, con Deshacer. */
+(function(){
+ function migrar(){if(!D||D.mig_gas40)return;const g=D.bud.find(b=>b.c==='Gasolina');if(!g)return;
+  try{localStorage.setItem('mf-antes-gas40',JSON.stringify(D))}catch(e){}
+  const k=curKey(),antes=cardBud(k).sav,v0=g.v;g.v=40;
+  if(D.mig_pres27&&D.mig_pres27.R)D.mig_pres27.visto=1;
+  D.mig_gas40={f:today(),R:[`⛽ <b>Gasolina</b>: ${fmt(v0)} → <b>$40</b> ($10 por semana)`,`🌱 <b>Fondo de Ahorro</b> (automático): este mes ${fmt(antes)} → <b>${fmt(cardBud(k).sav)}</b>`]};saveLocal()}
+ function aviso(){const M=D&&D.mig_gas40;let e=$('gas40');if(!M||!M.R||M.visto){if(e)e.remove();return}
+  if(!e){$('v-resumen').insertAdjacentHTML('afterbegin','<div class="card dic26" id="gas40" style="order:-10"></div>');e=$('gas40')}
+  e.innerHTML=`<h3>✅ Presupuesto ajustado</h3><ul style="display:block">${M.R.map(x=>'<li>'+x+'</li>').join('')}</ul><div class="row2"><button class="btn" data-g40="ok">Entendido</button><button class="btn ghost" data-g40="undo">Deshacer</button></div>`}
+ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-g40]');if(!b)return;
+  if(b.dataset.g40==='ok'){D.mig_gas40.visto=1;saveLocal();aviso()}
+  else{let old=null;try{old=JSON.parse(localStorage.getItem('mf-antes-gas40'))}catch(x){}if(!old)return toast('No encontré la copia anterior');old.mig_gas40={deshecho:today()};D=old;fixData();saveLocal();render();aviso();toast('↩︎ Volví a como estaba')}});
+ const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen')try{aviso()}catch(e){}};
+ try{migrar();render()}catch(e){console.error(e)}
+})();
+</script>
 </body>
 </html>

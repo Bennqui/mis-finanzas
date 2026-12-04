@@ -7,6 +7,7 @@ Este repositorio no contiene datos personales: lo que registras se guarda solo e
 Usa el botón 💾 de la app para guardar o cargar un respaldo.
 
 ## Cambios
+- 4 dic 2026 · **Gasolina $40** ($10 por semana × 4), sale del Fondo de Ahorro automático. Se aplica una vez en el teléfono, con aviso y Deshacer.
 - 4 dic 2026 · **Pagos del mes de un toque** (reemplaza «Próximos pagos» en Inicio): alquiler, wifi, tarjeta, condominio, Club Italo, luz (sin fecha fija hasta definirla), Sra. servicio y mercado del 1 y del 15 ($100 cada uno). Botón «Pagar $X» lo registra al instante; ✎ para otro monto. Muestra cuántos pagaste y cuánto falta.
 - 4 dic 2026 · **Sueldo de un toque**: mientras no registres el sueldo del mes, Inicio muestra «Sueldo de diciembre: $1.840 (23 días × $80)» con botón para registrarlo (o «Otro monto»). **Aviso del mes que viene**: desde el día 20, si el próximo mes trae más o menos días laborables, te dice su sueldo esperado y cuánto quedará de ahorro automático.
 - 4 dic 2026 · **Ajuste de presupuesto** (se aplica una vez en el teléfono, con aviso y Deshacer): nueva categoría fija **Electricidad $20** (también en «Pagar fijos»), **Mercado $200**; ambos salen del Fondo de Ahorro automático. **Sueldo esperado = días laborables (lun–vie) × $80**: 21 días = $1.680, 22 = $1.760, 23 = $1.840, febrero 2027 (20) = $1.600. Al registrar el sueldo real, la app usa el real. Cambiar «Planificado» en Ingresos ajusta el sueldo por día.
