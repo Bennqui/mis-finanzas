@@ -7,6 +7,7 @@ Este repositorio no contiene datos personales: lo que registras se guarda solo e
 Usa el botón 💾 de la app para guardar o cargar un respaldo.
 
 ## Cambios
+- Dic 2026 · **Versión sencilla**: lo que seleccionas (categoría, persona, cuenta) ahora se marca en azul con ✓. Un solo ＋ con pestañas Gasto · Ingreso · Familia; nota y fecha en «Agregar nota» (por defecto hoy); el botón Guardar siempre visible; al elegir categoría dice cuánto te queda o si te pasas. Barra de abajo: Inicio · Gastos · ＋ · Familia · Más (Meta pasa a «Más»). Gastos: arriba lo gastado vs. presupuesto, solo las categorías con gastos, movimientos en filas e ingresos en una línea que se abre. Familia: una tarjeta por persona con «＋ Anotar», y los saldos de BofA en una sección que se abre. La app recuerda la última persona y cuenta. Versión anterior: rama `antes-sencilla`.
 - Dic 2026: Inicio más simple (lo esencial arriba, «Lo importante hoy» con las 3 primeras alertas y el resto en «Ver más de tu mes»). Ajustes de presupuesto de diciembre aplicados una sola vez en el teléfono, con aviso y botón Deshacer: Gym y Emergencia pasan al Fondo de Ahorro, nueva categoría Psicóloga ($120), tarjeta $150 en diciembre (`cfg.tarjeta_mes`), sueldo de diciembre $1.680. Versión anterior: rama `antes-simple`.
 
 ### Mejoras (2 dic 2026)

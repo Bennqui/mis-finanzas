@@ -1907,19 +1907,19 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  <button data-d="resumen"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20H4z"/><path d="M10 20v-5h4v5"/></svg><span>Inicio</span></button>
  <button data-d="gastos"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span>Gastos</span></button>
  <button class="plus" id="dPlus" aria-label="Agregar">＋</button>
- <button data-d="meta"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg><span>Meta</span></button>
+ <button data-d="compartidos"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.3.1 4 1.6 4.5 4.3"/></svg><span>Familia</span></button>
  <button data-d="mas" id="dMore"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg><span>Más</span></button>
 </nav>
 <div class="msheet" id="mMore"><div class="in"><div class="grab"></div><h3>Más secciones</h3><div class="tiles">
  <button data-g="historial"><span class="e">📊</span><b>Mes a mes</b><small>Cómo vas mejorando</small></button>
- <button data-g="compartidos"><span class="e">👥</span><b>Familia</b><small>Fondos compartidos</small></button>
+ <button data-g="meta"><span class="e">🎯</span><b>Meta $50K</b><small>Tu plan de ahorro</small></button>
  <button data-g="tarjeta"><span class="e">💳</span><b>Tarjeta</b><small>Tu plan para salir de la deuda</small></button>
  <button data-g="patrimonio"><span class="e">🏛️</span><b>Patrimonio</b><small>Lo que tienes menos lo que debes</small></button>
 </div></div></div>
 <script>
 /* Capa v4: dock, transiciones entre secciones y cifras que cuentan hacia su valor. */
 (function(){
- const ORDER=['resumen','gastos','historial','compartidos','tarjeta','meta','carro','patrimonio','bcv'],MORE=['historial','compartidos','tarjeta','patrimonio','bcv','carro'];
+ const ORDER=['resumen','gastos','historial','compartidos','tarjeta','meta','carro','patrimonio','bcv'],MORE=['historial','meta','tarjeta','patrimonio','bcv','carro'];
  const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
  if(window.Chart){Chart.defaults.color='#8E95A8';Chart.defaults.font.family="'Manrope',sans-serif";Chart.defaults.borderColor='rgba(255,255,255,.06)';Chart.defaults.animation={duration:900,easing:'easeOutQuart'}}
  const ease=t=>1-Math.pow(1-t,3);
@@ -2179,6 +2179,191 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
    const g=q('#mCats');[...g.children].sort((a,b)=>(c[b.dataset.c]||0)-(c[a.dataset.c]||0)).forEach(b=>g.appendChild(b))}}catch(e){}}}
  const arranque=()=>{document.body.dataset.vista=(typeof S!=='undefined'&&S.view)||'resumen';try{primerosPasos()}catch(e){}requestAnimationFrame(()=>document.documentElement.classList.add('listo'))};
  arranque();addEventListener('load',()=>setTimeout(()=>{try{primerosPasos()}catch(e){}},80));
+})();
+</script>
+<!-- ===== Capa v7 «Sencilla» (dic 2026): lo seleccionado se ve, un solo ＋ (Gasto · Ingreso · Familia), Gastos y Familia más cortos ===== -->
+<style>
+/* Lo seleccionado se ve: azul sólido y ✓ */
+.chip.on,.chips .chip.on,html[data-tema=claro] .chip.on{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+.chips .chip.on::before{content:'✓';margin-right:5px;font-weight:800}
+.catgrid button{position:relative}
+.catgrid button.on,html[data-tema=claro] .catgrid button.on{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important;box-shadow:0 0 0 3px rgba(47,123,255,.28)}
+.catgrid button.on svg{stroke:#fff!important;color:#fff!important}
+.catgrid button.on::after{content:'✓';position:absolute;top:4px;right:7px;font-size:11px;font-weight:800}
+@media (hover:none){.chip:hover:not(.on){background:var(--surface2)!important;border-color:var(--border)!important;color:var(--text)!important}}
+/* Hojas: caben en la pantalla y Guardar siempre visible */
+.modal .sheet{max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+#mTx .sheet,#mSh .sheet{padding-bottom:0!important}
+#mTx .acts,#mSh .acts{position:sticky;bottom:0;z-index:3;background:inherit;margin:16px -22px 0;padding:12px 22px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border)}
+.v7more{margin-top:14px;background:none;border:1px dashed var(--border);color:var(--muted);border-radius:12px;padding:10px;width:100%;font:inherit;font-weight:700;font-size:13px}
+.v7det{display:none}.v7det.on{display:block}
+.v7bud{margin-top:10px;font-size:13px;border-radius:12px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);line-height:1.4}
+.v7bud.near{border-color:rgba(255,181,71,.55)}
+.v7bud.over{border-color:rgba(255,92,108,.6);color:var(--red)}
+/* Listas en filas (en vez de tablas) */
+.v7list{display:flex;flex-direction:column}
+.v7row{display:flex;align-items:center;gap:12px;padding:11px 2px;border:0;border-bottom:1px solid var(--border);cursor:pointer;width:100%;background:none;color:inherit;text-align:left;font:inherit}
+.v7row:last-child{border-bottom:0}
+.v7row .em{width:36px;height:36px;border-radius:11px;background:var(--surface3);display:grid;place-items:center;flex:none;font-size:16px;color:#fff;font-weight:800}
+.v7row .tx{flex:1;min-width:0}
+.v7row .tx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v7row .tx small{display:block;color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v7row .am{font-weight:800;white-space:nowrap}
+.v7empty{color:var(--muted);text-align:center;padding:22px 0;font-size:13px}
+.v7see{margin-top:10px;width:100%;justify-content:center;display:flex}
+/* Arriba en Gastos */
+.v7top .big{font-size:32px;font-weight:800;margin-top:2px}
+.v7acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.v7acts .btn{justify-content:center;padding:12px 6px;font-size:13px}
+/* Tarjetas que se abren y cierran */
+.v7fold-h{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0}
+.v7fold-h .chev{color:var(--muted);transition:transform .2s;font-size:22px;line-height:1}
+.v7fold.open .v7fold-h .chev{transform:rotate(90deg)}
+.v7fold .v7fold-b{display:none;margin-top:14px}.v7fold.open .v7fold-b{display:block}
+/* Presupuesto: nada se monta */
+.cat .nm{min-width:0}.cat .nm>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cat .nm small{white-space:nowrap;flex:none}
+.v7grp{font-size:11.5px;color:var(--dim);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+/* Familia por persona */
+.v7people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v7p{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:5px;cursor:pointer;min-width:0}
+.v7p.on{border-color:var(--blue);box-shadow:0 0 0 2px rgba(47,123,255,.35)}
+.v7p .h{display:flex;align-items:center;gap:8px;min-width:0}
+.v7p .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:13px;flex:none}
+.v7p .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v7p .v{font-size:20px;font-weight:800}
+.v7p small{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v7p .add{margin-top:4px;border:1px solid var(--border);background:var(--surface);color:var(--blue2);border-radius:10px;padding:8px;font:inherit;font-weight:700;font-size:12.5px}
+@media (min-width:1051px){.v7people{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<script>
+(function(){
+ const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)];
+ const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+ const short=c=>String(c).replace('Tarjeta de Crédito ','Tarjeta ').replace('Fondito ','').split(' /')[0];
+ const money=a=>fmt(a,Math.abs(a%1)>0.004?2:0);
+ VIEWS.gastos=['Gastos','Lo que llevas este mes'];VIEWS.compartidos=['Familia','Lo de cada persona en tus cuentas'];
+ const navG=q('.side .nav[data-v=gastos]');if(navG)navG.lastChild.textContent='Gastos';
+ const navF=q('.side .nav[data-v=compartidos]');if(navF)navF.lastChild.textContent='Familia';
+
+ /* ---------- recordar la última persona y cuenta en Familia ---------- */
+ try{const p=LS.get('mf:shP','');if(p&&D.people.some(x=>x.n===p))shP=p;const a=LS.get('mf:shA','');if(a&&D.accs.includes(a))shA=a}catch(e){}
+
+ /* ---------- nota y fecha: escondidas en «más detalles» ---------- */
+ function plegar(inputId,sheet){const inp=$(inputId),lbl=inp.previousElementSibling,dt=$(sheet==='tx'?'mDate':'shDate'),dl=dt.previousElementSibling;
+  const box=document.createElement('div');box.className='v7det';box.id='v7det-'+sheet;lbl.before(box);[lbl,inp,dl,dt].forEach(e=>box.appendChild(e));
+  const b=document.createElement('button');b.type='button';b.className='v7more';b.id='v7more-'+sheet;box.before(b);
+  const txt=()=>{const d=dt.value,hoy=d===today();b.textContent=box.classList.contains('on')?'Ocultar detalles':`📝 Agregar nota · 📅 ${hoy||!d?'Hoy':ddmm(d)}`};
+  b.onclick=()=>{box.classList.toggle('on');txt();if(box.classList.contains('on'))inp.focus()};dt.addEventListener('change',txt);
+  return open=>{box.classList.toggle('on',!!open);txt()}}
+ const detTx=plegar('mDesc','tx'),detSh=plegar('shDesc','sh');
+
+ /* ---------- un solo ＋: Gasto · Ingreso · Familia ---------- */
+ const mm=$('mMode');mm.querySelector('[data-m=gasto]').textContent='− Gasto';mm.querySelector('[data-m=ingreso]').textContent='＋ Ingreso';
+ mm.insertAdjacentHTML('beforeend','<button data-m="familia" style="flex:1">👥 Familia</button>');
+ mm.querySelector('[data-m=familia]').onclick=()=>{const a=$('mAmt').value;$('mTx').classList.remove('on');openFam(null,MONB?'':a)};
+ $('shTitle').insertAdjacentHTML('beforebegin','<div class="seg" id="v7shMode" style="width:100%;display:flex;margin-bottom:14px"><button data-m="gasto" style="flex:1">− Gasto</button><button data-m="ingreso" style="flex:1">＋ Ingreso</button><button class="on" style="flex:1">👥 Familia</button></div>');
+ qa('#v7shMode [data-m]').forEach(b=>b.onclick=()=>{const a=$('shAmt').value;$('mSh').classList.remove('on');openTx(b.dataset.m);if(a){$('mAmt').value=a;$('mAmt').dispatchEvent(new Event('input'))}});
+ function openFam(person,amt){EDITM=null;$('shAdd').click();if(person){shP=person;drawSh()}if(amt)$('shAmt').value=amt}
+ window.openFam=openFam;
+
+ const _openTx=window.openTx;window.openTx=function(){_openTx.apply(this,arguments);detTx(false);budHint()};
+ const _openEdit=window.openEdit;window.openEdit=function(){_openEdit.apply(this,arguments);detTx(true);budHint()};
+ const _openEM=window.openEditMove;window.openEditMove=function(){_openEM.apply(this,arguments);detSh(true)};
+ $('shAdd').addEventListener('click',()=>detSh(false));
+
+ /* ---------- hoja de gasto: sin categoría repetida, ahorro al final y cuánto te queda ---------- */
+ function budHint(){let h=$('v7bud');if(!h){$('mCats').insertAdjacentHTML('afterend','<div class="v7bud" id="v7bud"></div>');h=$('v7bud')}
+  if(mMode!=='gasto'){h.style.display='none';return}h.style.display='';
+  const c=mCat,k=($('mDate').value||today()).slice(0,7),b=budOf(c,k),T=totals(k);let s=T.by[c]||0;
+  if(EDIT&&EDIT.kind==='tx'&&EDIT.rec.c===c&&EDIT.rec.d.startsWith(k))s-=EDIT.rec.a;
+  let a=+$('mAmt').value||0;if(MONB){const r=tasaBcv();a=r?a/r:0}
+  const n=esc(short(c));h.className='v7bud';
+  if(ty(c)==='fuera'){h.innerHTML=`<b>${n}</b> no entra en tu presupuesto.`;return}
+  if(c===SAVC){h.innerHTML='El Fondo de Ahorro se calcula solo: es lo que te sobra del mes.';return}
+  if(!b){h.innerHTML=`<b>${n}</b> no tiene presupuesto este mes.`;return}
+  const rest=b-s-a;h.className='v7bud '+(rest<0?'over':rest<b*0.15?'near':'');
+  h.innerHTML=rest<0?`⚠️ Con este gasto te pasas <b>${money(-rest)}</b> en ${n} (presupuesto ${fmt(b)}).`:`${a?'Después de este gasto te':'Te'} quedan <b>${money(rest)}</b> de ${fmt(b)} en ${n}.`}
+ $('mAmt').addEventListener('input',budHint);$('mDate').addEventListener('change',budHint);
+ const _dm=window.drawModal;window.drawModal=function(){_dm.apply(this,arguments);
+  try{const g=$('mCats');if(mMode==='gasto'){if(D.bud.some(b=>b.c==='Otros')&&mCat!=='Otro'){const o=g.querySelector('[data-c="Otro"]');if(o)o.remove()}
+    const fa=g.querySelector('[data-c="Fondo de Ahorro"]');if(fa)g.appendChild(fa)}budHint()}catch(e){}};
+
+ /* ---------- Familia: recordar persona y cuenta, ocultar pestañas al editar ---------- */
+ const _ds=window.drawSh;window.drawSh=function(){_ds.apply(this,arguments);$('v7shMode').style.display=EDITM?'none':'flex';if(!EDITM){LS.set('mf:shP',shP);LS.set('mf:shA',shA)}};
+
+ /* ---------- aviso al guardar: cuánto te queda en esa categoría ---------- */
+ const _addTx=window.addTx;window.addTx=function(rows){const p=_addTx.apply(this,arguments);
+  if(rows&&rows.length===1){const r=rows[0];Promise.resolve(p).then(()=>{const k=r.d.slice(0,7),b=budOf(r.c,k);if(!b||ty(r.c)==='fuera'||r.c===SAVC)return;
+   const rest=b-(totals(k).by[r.c]||0);toast(rest>=0?`✓ Anotado · te quedan ${money(rest)} en ${short(r.c)}`:`✓ Anotado · te pasaste ${money(-rest)} en ${short(r.c)}`)})}return p};
+
+ document.addEventListener('click',e=>{const h=e.target.closest('.v7fold-h');if(h)h.parentElement.classList.toggle('open')});
+
+ /* ---------- pantalla Gastos ---------- */
+ let budAll=false,txAll=false;
+ function setupGastos(){const vg=$('v-gastos');if(vg.dataset.v7)return;vg.dataset.v7=1;
+  const [incCard,quickCard,g12]=[...vg.children],[budCard,movCard]=[...g12.children];
+  quickCard.style.display='none';g12.style.display='none';
+  vg.insertAdjacentHTML('afterbegin',`<div class="card v7top" id="v7top" style="margin-bottom:16px"><div class="sub" style="margin:0" id="v7topS"></div><div class="big num" id="v7topV"></div>
+   <div class="bar big-bar" id="v7topBar" style="margin:10px 0 6px"><i id="v7topB"></i></div><div style="color:var(--muted);font-size:13px" id="v7topF"></div>
+   <div class="v7acts"><button class="btn" id="v7g">− Gasto</button><button class="btn ghost" id="v7i">＋ Ingreso</button><button class="btn ghost" id="v7f">✅ Fijos</button></div></div>`);
+  [budCard,movCard,incCard].forEach(c=>{vg.appendChild(c);c.style.marginBottom='16px'});
+  $('budSub').style.display='none';
+  $('v7g').onclick=()=>openTx('gasto');$('v7i').onclick=()=>openTx('ingreso');$('v7f').onclick=()=>$('fixBtn').click();
+  $('catList').insertAdjacentHTML('afterend','<button class="chip v7see" id="v7budAll"></button>');$('v7budAll').onclick=()=>{budAll=!budAll;rGastos()};
+  const ms=movCard.querySelector('.scroll');ms.style.display='none';ms.insertAdjacentHTML('afterend','<div class="v7list" id="v7tx"></div><button class="chip v7see" id="v7txAll"></button>');
+  $('v7txAll').onclick=()=>{txAll=!txAll;rGastos()};
+  /* ingresos: una línea que se abre */
+  incCard.classList.add('v7fold');const body=document.createElement('div');body.className='v7fold-b';[...incCard.children].forEach(c=>body.appendChild(c));
+  incCard.innerHTML='<button class="v7fold-h"><div><h3 style="margin:0">💵 Ingresos del mes</h3><div class="sub" style="margin:4px 0 0" id="v7incS"></div></div><span class="chev">›</span></button>';incCard.appendChild(body);
+  const is=incCard.querySelector('.scroll');is.style.display='none';is.insertAdjacentHTML('afterend','<div class="v7list" id="v7inc"></div>')}
+ function paintGastos(){const T=totals(S.cur),bud=Math.max(0,T.budTot-budOf(SAVC)),g=T.consumo,left=bud-g;
+  $('v7topS').textContent='Gastado en '+mLabel(S.cur).toLowerCase();$('v7topV').textContent=money(g);
+  $('v7topB').style.width=Math.min(100,bud?g/bud*100:0)+'%';$('v7topBar').classList.toggle('over',left<0);
+  $('v7topF').innerHTML=bud?(left>=0?`de ${fmt(bud)} de presupuesto · te quedan <b class="pos">${money(left)}</b>`:`de ${fmt(bud)} de presupuesto · te pasaste <b class="neg">${money(-left)}</b>`):'Aún no tienes presupuesto para este mes';
+  /* presupuesto: solo las categorías con gastos */
+  const cl=$('catList'),kids=[...cl.children];let hid=0;
+  if(!budAll&&!editBud)kids.forEach(r=>{if(!r.classList.contains('cat'))return;const sm=r.querySelector('.nm small'),t=(sm&&sm.textContent||'').trim();if(/^\$0(\s|\/|$)/.test(t)){r.style.display='none';hid++}});
+  let head=null,vis=false;const fin=()=>{if(head)head.style.display=vis?'':'none'};
+  kids.forEach(r=>{if(r.classList.contains('cat')){if(r.style.display!=='none')vis=true}else{fin();head=r;vis=false}});fin();
+  if(kids.length&&hid===kids.filter(r=>r.classList.contains('cat')).length)cl.insertAdjacentHTML('beforeend','<div class="v7empty">Aún no gastas en ninguna categoría este mes</div>');
+  const bb=$('v7budAll');bb.style.display=editBud||(!budAll&&!hid)?'none':'flex';bb.textContent=budAll?'Ver solo las que tienen gastos':`Ver todas las categorías (${hid} sin gastos)`;
+  /* movimientos en filas */
+  const list=txOf(S.cur).filter(t=>txFilter==='Todas'||t.c===txFilter).sort((a,b)=>b.d.localeCompare(a.d)||b.row-a.row),show=txAll?list:list.slice(0,8);
+  $('v7tx').innerHTML=show.length?show.map((t,i)=>`<button class="v7row" data-i="${i}"><span class="em">${ic(t.c)}</span><span class="tx"><b>${esc(t.s||short(t.c))}</b><small>${t.s?esc(short(t.c))+' · ':''}${ddmm(t.d)}</small></span><span class="am num" ${ty(t.c)==='ahorro'?'style="color:var(--green)"':''}>${money(t.a)}</span></button>`).join(''):'<div class="v7empty">Sin gastos todavía. Toca ＋ para anotar el primero.</div>';
+  $('v7tx').querySelectorAll('.v7row').forEach(b=>b.onclick=()=>openEdit('tx',show[+b.dataset.i]));
+  const ta=$('v7txAll');ta.style.display=list.length>8?'flex':'none';ta.textContent=txAll?'Ver menos':`Ver todos (${list.length})`;
+  /* ingresos */
+  const il=incOf(S.cur).sort((a,b)=>b.d.localeCompare(a.d));
+  $('v7incS').innerHTML=T.income?`<b class="pos">${money(T.income)}</b> de ${fmt(T.plan)} planificado`:`Aún sin registrar · plan ${fmt(T.plan)}`;
+  $('v7inc').innerHTML=il.length?il.map((t,i)=>`<button class="v7row" data-i="${i}"><span class="em">${INC[t.k].e}</span><span class="tx"><b>${esc(t.k)}</b><small>${t.s?esc(t.s)+' · ':''}${ddmm(t.d)}</small></span><span class="am num pos">+${money(t.a)}</span></button>`).join(''):'<div class="v7empty">Aún no registras ingresos este mes</div>';
+  $('v7inc').querySelectorAll('.v7row').forEach(b=>b.onclick=()=>openEdit('inc',il[+b.dataset.i]))}
+ const _rg=window.rGastos;window.rGastos=function(){_rg.apply(this,arguments);try{setupGastos();paintGastos()}catch(e){console.error(e)}};
+
+ /* ---------- pantalla Familia ---------- */
+ let shAll=false;
+ function setupFam(){const vc=$('v-compartidos');if(vc.dataset.v7)return;vc.dataset.v7=1;
+  const kp=vc.querySelector(':scope>.grid.g4'),g12=vc.querySelector(':scope>.grid.g12'),[pc,mc]=[...g12.children],chart=pc.querySelector('.chart-sm');
+  vc.insertAdjacentHTML('afterbegin','<div class="card" id="v7fam" style="margin-bottom:16px"><h3>Personas</h3><div class="sub" id="v7famS"></div><div class="v7people" id="v7people"></div></div>');
+  vc.appendChild(mc);mc.style.marginBottom='16px';
+  vc.insertAdjacentHTML('beforeend','<div class="card v7fold" id="v7bofa"><button class="v7fold-h"><div><h3 style="margin:0">🏦 Saldos en tus cuentas</h3><div class="sub" style="margin:4px 0 0" id="v7bofaS"></div></div><span class="chev">›</span></button><div class="v7fold-b" id="v7bofaB"></div></div>');
+  kp.style.marginBottom='12px';$('v7bofaB').appendChild(kp);if(chart)$('v7bofaB').appendChild(chart);g12.style.display='none';
+  const sc=mc.querySelector('.scroll');sc.style.display='none';sc.insertAdjacentHTML('afterend','<div class="v7list" id="v7sh"></div><button class="chip v7see" id="v7shAll"></button>');
+  $('v7shAll').onclick=()=>{shAll=!shAll;rShared()};$('shAdd').textContent='＋ Anotar';
+  const h=mc.querySelector('h3');if(h)h.textContent='Movimientos'}
+ function paintFam(){const vis=D.people.filter(p=>p.n===ME||Math.abs(p.tot)>0.001||D.moves.some(m=>m.p===p.n));
+  $('v7famS').innerHTML=pFilter?`Viendo solo a <b>${esc(pFilter)}</b> · tócala otra vez para ver a todos`:'Toca una persona para ver solo lo suyo';
+  $('v7people').innerHTML=vis.map(p=>{const parts=D.accs.filter(a=>Math.abs(p.acc[a]||0)>0.001).map(a=>`${a} ${fmt(p.acc[a],2)}`).join(' · ')||'Sin saldo';
+   return `<div class="v7p ${pFilter===p.n?'on':''}" data-p="${esc(p.n)}"><div class="h"><span class="av" style="background:${pcol(p.n)}">${esc(p.n[0])}</span><span class="n">${esc(p.n)}${p.n===ME?' (tú)':''}</span></div><div class="v num ${p.tot<0?'neg':''}">${fmt(p.tot,2)}</div><small>${parts}</small><button class="add" data-add="${esc(p.n)}">＋ Anotar</button></div>`}).join('');
+  $('v7people').querySelectorAll('.v7p').forEach(e=>e.onclick=ev=>{const a=ev.target.closest('[data-add]');if(a){ev.stopPropagation();openFam(a.dataset.add);return}pFilter=pFilter===e.dataset.p?null:e.dataset.p;rShared()});
+  const list=D.moves.filter(m=>(!pFilter||m.p===pFilter)&&(shMonth==='all'||m.d.startsWith(shMonth))).sort((a,b)=>b.d.localeCompare(a.d)||b.row-a.row),show=shAll?list:list.slice(0,10);
+  $('v7sh').innerHTML=show.length?show.map((m,i)=>{const inn=m.t==='Abono',d=m.s&&m.s!=='—'?m.s:(inn?'Entró dinero':'Salió dinero');
+   return `<button class="v7row" data-i="${i}"><span class="em" style="background:${pcol(m.p)}">${esc(m.p[0])}</span><span class="tx"><b>${esc(d)}</b><small>${esc(m.p)} · ${esc(m.acc)} · ${m.d?ddmm(m.d):'—'}</small></span><span class="am num ${inn?'pos':'neg'}">${inn?'+':'−'}${fmt(m.a,2)}</span></button>`}).join(''):'<div class="v7empty">Sin movimientos para este filtro</div>';
+  $('v7sh').querySelectorAll('.v7row').forEach(b=>b.onclick=()=>openEditMove(show[+b.dataset.i]));
+  const sa=$('v7shAll');sa.style.display=list.length>10?'flex':'none';sa.textContent=shAll?'Ver menos':`Ver todos (${list.length})`;
+  $('v7bofaS').textContent=`BofA ${$('sBofa').textContent} · de familia ${$('sFam').textContent}`}
+ const _rs=window.rShared;window.rShared=function(){_rs.apply(this,arguments);try{setupFam();paintFam()}catch(e){console.error(e)}};
+
+ try{if(S.view==='gastos'||S.view==='compartidos'){render();$('title').textContent=VIEWS[S.view][0];$('subtitle').textContent=VIEWS[S.view][1]}}catch(e){}
 })();
 </script>
 </body>
