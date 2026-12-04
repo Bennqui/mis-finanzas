@@ -1267,6 +1267,7 @@ const R={gastos:"'Gastos del mes'!A3:D502",bud:"'Gastos del mes'!F3:G17",people:
   card:"'Deuda BoA'!B3:B5",aho:"Ahorros!H1:I40",earn:"'Earn Binance'!J1:K8",inc:"'Ingresos (registro)'!A2:D600",cfg:"'App Config'!A2:B30",patr:"Patrimonio!A6:G200"};
 const ICON={'Alquiler':'🏠','Condominio':'🏢','Internet / Wi-Fi':'📶','Mercado / Comida':'🛒','Cuota del Club':'🏅','Gasolina':'⛽','Gym':'🏋️','Fondito Salidas y Ocio':'🎉','Para familia':'👨‍👩‍👧','Sra. servicio':'🧹','Tarjeta de Crédito BoFA':'💳','Emergencia o Deuda':'🛟','Fondo de Ahorro':'💰','Otros':'📦','Otro':'🗂️'};
 const TYPE={'Alquiler':'fijo','Condominio':'fijo','Internet / Wi-Fi':'fijo','Tarjeta de Crédito BoFA':'deuda','Emergencia o Deuda':'deuda','Fondo de Ahorro':'ahorro','Otro':'fuera'};
+ICON['Electricidad']='💡';TYPE['Electricidad']='fijo';
 const ic=c=>ICON[c]||'📦', ty=c=>TYPE[c]||'var';
 const INC_TYPES=[{n:'Sueldo',e:'💼'},{n:'Bono',e:'🎁'},{n:'Abono',e:'🤝'},{n:'Pago externo',e:'💸'},{n:'Otro ingreso',e:'➕'}];
 const INC=Object.fromEntries(INC_TYPES.map(c=>[c.n,c]));
@@ -1425,15 +1426,18 @@ const cats=()=>{const l=D.bud.map(b=>b.c);if(!l.includes('Otro'))l.push('Otro');
 const CARD='Tarjeta de Crédito BoFA',SAVC='Fondo de Ahorro';
 const budRaw=c=>(D.bud.find(b=>b.c===c)||{v:0}).v;
 function cardBud(k){const base=num(D.cfg.tarjeta_presupuesto_base)||300,min=num(D.cfg.tarjeta_pago_minimo)||0;
-  const others=D.bud.reduce((a,b)=>a+(b.c===CARD||b.c===SAVC||ty(b.c)==='fuera'?0:b.v),0); /* el ahorro no entra: es lo que sobra */const L=incOf(k),got=L.reduce((a,t)=>a+t.a,0),plan=num(D.cfg.plan_mensual)||0;const inc=L.some(t=>t.k==='Sueldo')?got:plan+got; /* sin sueldo registrado aún: usa el planificado */
+  const others=D.bud.reduce((a,b)=>a+(b.c===CARD||b.c===SAVC||ty(b.c)==='fuera'?0:b.v),0); /* el ahorro no entra: es lo que sobra */const L=incOf(k),got=L.reduce((a,t)=>a+t.a,0),plan=planDe(k);const inc=L.some(t=>t.k==='Sueldo')?got:plan+got; /* sin sueldo registrado aún: usa el planificado */
   const v=Math.max(min,Math.min(base,inc-others));return{v,base,min,cut:base-v,inc,others,sav:Math.max(0,inc-others-v),floor:v===min&&inc-others<min}}
 /* ahorro automático: ingreso del mes − gastos − tarjeta */
 const budOf=(c,k)=>c===CARD?cardBud(k||S.cur).v:c===SAVC?cardBud(k||S.cur).sav:budRaw(c);
 const txOf=k=>D.tx.filter(t=>t.d.startsWith(k));
 const incOf=k=>D.inc.filter(t=>t.d.startsWith(k));
+/* sueldo esperado del mes: días laborables (lunes a viernes) × sueldo por día; sin sueldo por día, el plan fijo */
+function diasLab(k){const[y,m]=k.split('-').map(Number),n=new Date(y,m,0).getDate();let c=0;for(let d=1;d<=n;d++){const w=new Date(y,m-1,d).getDay();if(w&&w<6)c++}return c}
+function planDe(k){const sd=num(D&&D.cfg&&D.cfg.sueldo_dia);return sd>0?Math.round(diasLab(k||S.cur)*sd*100)/100:(num(D&&D.cfg&&D.cfg.plan_mensual)||0)}
 function totals(k){const by={};cats().forEach(c=>by[c]=0);txOf(k).forEach(t=>by[t.c]=(by[t.c]||0)+t.a);
   let out=0,sav=0,debt=0,fuera=0;for(const c in by){const v=by[c];if(ty(c)==='fuera'){fuera+=v;continue}out+=v;if(ty(c)==='ahorro')sav+=v;if(c==='Tarjeta de Crédito BoFA')debt+=v}
-  const budTot=D.bud.reduce((a,b)=>a+(ty(b.c)==='fuera'?0:budOf(b.c,k)),0);const income=incOf(k).reduce((a,t)=>a+t.a,0);const plan=num(D.cfg.plan_mensual)||0;const eff=income||plan;
+  const budTot=D.bud.reduce((a,b)=>a+(ty(b.c)==='fuera'?0:budOf(b.c,k)),0);const income=incOf(k).reduce((a,t)=>a+t.a,0);const plan=planDe(k);const eff=income||plan;
   return{by,out,sav,debt,fuera,consumo:out-sav,left:eff-out,budTot,income,eff,est:!income,plan}}
 function payoff(B,apr,pay){const r=apr/100/12;let b=B,i=0,n=0;const series=[B];if(B<=0)return{n:0,int:0,series};if(pay<=B*r)return{n:Infinity,int:Infinity,series};
   while(b>0.005&&n<600){const it=b*r;const p=Math.min(pay,b+it);i+=it;b=b+it-p;n++;series.push(Math.max(0,b))}return{n,int:i,series}}
@@ -1631,7 +1635,7 @@ function rGastos(){const T=totals(S.cur);
   $('incTot').textContent=fmt(inc);$('incTot').className='val num '+(inc?'pos':'');$('incBar').style.width=Math.min(100,T.plan?inc/T.plan*100:0)+'%';
   $('incSub').textContent=`Sueldo, bonos, abonos y pagos externos de ${mLabel(S.cur).toLowerCase()}`;
   $('incPlan').innerHTML=`Planificado <input class="mini num" id="planIn" value="${T.plan}"> · ${inc>=T.plan?`<span class="pos">+${fmt(inc-T.plan)} sobre lo planificado</span>`:`faltan <b class="warn">${fmt(T.plan-inc)}</b>`}`;
-  $('planIn').onchange=e=>saveCfg('Ingreso planificado actualizado',c=>c.plan_mensual=Math.max(0,+e.target.value||0));
+  $('planIn').onchange=e=>saveCfg('Ingreso planificado actualizado',c=>{const v=Math.max(0,+e.target.value||0);if(num(c.sueldo_dia)>0)c.sueldo_dia=Math.round(v/diasLab(S.cur)*100)/100;else c.plan_mensual=v});
   $('incChips').innerHTML=INC_TYPES.map(t=>`<button class="chip" data-k="${t.n}">${t.e} ${t.n}</button>`).join('');
   $('incChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>openTx('ingreso',b.dataset.k));
   $('incBody').innerHTML=il.length?il.map((t,i)=>`<tr><td class="num" style="color:var(--muted)">${ddmm(t.d)}</td><td>${INC[t.k].e} ${t.k}</td><td>${esc(t.s)||'—'}</td><td class="r num pos" style="font-weight:700">+${fmt(t.a,2)}</td><td class="act"><button class="tx-ed" data-e="${i}" title="Editar">✎</button><button class="tx-del" data-i="${i}" title="Borrar">✕</button></td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:22px">Aún no registras ingresos este mes</td></tr>';
@@ -1685,7 +1689,7 @@ function openTx(mode,kind){EDIT=null;mMode=mode||'gasto';if(kind)mInc=kind;$('mT
 function openEdit(kind,rec){if(!rec)return;EDIT={kind,rec};mMode=kind==='tx'?'gasto':'ingreso';if(kind==='tx')mCat=rec.c;else mInc=rec.k;
   $('mAmt').value=rec.a;$('mDesc').value=rec.s||'';$('mDate').value=rec.d;$('mTxSub').textContent='Registrado el '+dmy(rec.d);
   $('mTx').classList.add('on');drawModal();setTimeout(()=>$('mAmt').focus(),50)}
-function drawModal(){const g=mMode==='gasto';const plan=num(D.cfg.plan_mensual)||0;
+function drawModal(){const g=mMode==='gasto';const plan=planDe(($('mDate').value||today()).slice(0,7));
   $('mMode').style.display=EDIT?'none':'flex';$('mDel').style.display=EDIT?'':'none';$('mDel').textContent='🗑 Eliminar';delete $('mDel').dataset.armed;$('mDel').style.color='';
   $('mMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===mMode));
   $('mTitle').textContent=g?'Nuevo gasto':'Nuevo ingreso';$('mSave').textContent=g?'Guardar gasto':'Guardar ingreso';
@@ -1705,7 +1709,7 @@ $('addBtn').onclick=()=>openTx('gasto');$('fab').onclick=()=>openTx('gasto');$('
 $('mDel').onclick=()=>{if(!EDIT||!confirmDel($('mDel')))return;const e=EDIT;EDIT=null;$('mTx').classList.remove('on');(e.kind==='tx'?delTx(e.rec):delInc(e.rec))};
 $('mSave').onclick=()=>{if(EDIT){const a=+$('mAmt').value;if(!(a>0))return toast('Escribe un monto');const d=$('mDate').value||EDIT.rec.d,s=$('mDesc').value.trim(),e=EDIT;EDIT=null;$('mTx').classList.remove('on');$('mAmt').value='';$('mDesc').value='';
     (e.kind==='tx'?editTx(e.rec,{d,c:mCat,s,a}):editInc(e.rec,{d,k:mInc,s,a})).then(()=>{S.cur=d.slice(0,7);render()});return}
-  let a=+$('mAmt').value;if(!a&&mMode==='ingreso'&&mInc==='Sueldo')a=num(D.cfg.plan_mensual)||0;if(!(a>0))return toast('Escribe un monto');
+  let a=+$('mAmt').value;if(!a&&mMode==='ingreso'&&mInc==='Sueldo')a=planDe(($('mDate').value||today()).slice(0,7));if(!(a>0))return toast('Escribe un monto');
   const d=$('mDate').value||today(),s=$('mDesc').value.trim();$('mTx').classList.remove('on');$('mAmt').value='';$('mDesc').value='';
   (mMode==='gasto'?addTx([{d,c:mCat,s,a,acc:ACC}]):addInc({d,k:mInc,s,a,acc:ACC})).then(()=>{S.cur=d.slice(0,7);render()})};
 $('mAmt').addEventListener('keydown',e=>{if(e.key==='Enter')$('mSave').click()});
@@ -2606,6 +2610,34 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen'){try{respaldo();semana()}catch(e){console.error(e)}}};
  try{corto();const h=location.hash.slice(1),v=LS.get('mf:vista','');if((!h||h==='resumen')&&v&&v!==S.view&&!sessionStorage.getItem('mf:abierta'))go(v);else render()}catch(e){}
  try{sessionStorage.setItem('mf:abierta','1')}catch(e){}
+})();
+</script>
+<script>
+/* Capa v10 · Ajuste de presupuesto (4 dic 2026), pedido por Cesar:
+   Electricidad $20 (nueva, fija) y Mercado $190 → $200; ambos salen del Fondo de Ahorro automático.
+   Sueldo esperado = días laborables del mes × $80 (21 días = $1.680; meses de 22–23 días = $1.760–$1.840).
+   Se aplica UNA vez en el teléfono, con copia («mf-antes-pres27») y botón Deshacer. */
+(function(){
+ function migrar(){if(!D||D.mig_pres27)return;
+  try{localStorage.setItem('mf-antes-pres27',JSON.stringify(D))}catch(e){}
+  const R=[],B=c=>D.bud.find(b=>b.c===c),antesAho=cardBud(curKey()).sav;
+  const m=B('Mercado / Comida');if(m){R.push(`🛒 <b>Mercado</b>: ${fmt(m.v)} → <b>$200</b>`);m.v=200}
+  let e=B('Electricidad');if(!e){e={row:nextLocalRow(D.bud),c:'Electricidad',v:20};const i=D.bud.findIndex(b=>b.c==='Internet / Wi-Fi');D.bud.splice(i<0?D.bud.length:i+1,0,e)}else e.v=20;
+  R.push('💡 <b>Electricidad</b>: nueva, <b>$20</b> al mes (pago fijo)');
+  const fx=D.cfg.fijos||[];if(!fx.some(f=>f.c==='Electricidad')){fx.push({c:'Electricidad',s:'Luz',a:20});D.cfg.fijos=fx}
+  D.cfg.sueldo_dia=80;D.cfg.plan_mensual=1680;
+  const k=curKey();R.push(`💼 <b>Sueldo esperado</b>: días laborables × $80 · ${mLabel(k).toLowerCase()} tiene ${diasLab(k)} días = <b>${fmt(planDe(k))}</b>`);
+  R.push(`🌱 <b>Fondo de Ahorro</b> (automático): este mes ${fmt(antesAho)} → <b>${fmt(cardBud(k).sav)}</b>`);
+  if(D.mig_pres26&&D.mig_pres26.R)D.mig_pres26.visto=1; /* el aviso del 2 dic ya quedó atrás */
+  D.mig_pres27={f:today(),R};saveLocal()}
+ function aviso(){const M=D&&D.mig_pres27;let e=$('pres27');if(!M||!M.R||M.visto){if(e)e.remove();return}
+  if(!e){$('v-resumen').insertAdjacentHTML('afterbegin','<div class="card dic26" id="pres27" style="order:-10"></div>');e=$('pres27')}
+  e.innerHTML=`<h3>✅ Presupuesto ajustado</h3><ul style="display:block">${M.R.map(x=>'<li>'+x+'</li>').join('')}</ul><div class="row2"><button class="btn" data-p27="ok">Entendido</button><button class="btn ghost" data-p27="undo">Deshacer</button></div>`}
+ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-p27]');if(!b)return;
+  if(b.dataset.p27==='ok'){D.mig_pres27.visto=1;saveLocal();aviso()}
+  else{let old=null;try{old=JSON.parse(localStorage.getItem('mf-antes-pres27'))}catch(x){}if(!old)return toast('No encontré la copia anterior');old.mig_pres27={deshecho:today()};D=old;fixData();saveLocal();render();aviso();toast('↩︎ Volví a como estaba')}});
+ const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen')try{aviso()}catch(e){}};
+ try{migrar();render()}catch(e){console.error(e)}
 })();
 </script>
 </body>
