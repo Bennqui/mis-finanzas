@@ -1289,8 +1289,8 @@ const ICON={'Alquiler':'🏠','Condominio':'🏢','Internet / Wi-Fi':'📶','Mer
 const TYPE={'Alquiler':'fijo','Condominio':'fijo','Internet / Wi-Fi':'fijo','Tarjeta de Crédito BoFA':'deuda','Emergencia o Deuda':'deuda','Fondo de Ahorro':'ahorro','Otro':'fuera'};
 ICON['Electricidad']='💡';TYPE['Electricidad']='fijo';
 const ic=c=>ICON[c]||'📦', ty=c=>TYPE[c]||'var';
-const INC_TYPES=[{n:'Sueldo',e:'💼'},{n:'Bono',e:'🎁'},{n:'Abono',e:'🤝'},{n:'Pago externo',e:'💸'},{n:'Otro ingreso',e:'➕'}];
-const INC=Object.fromEntries(INC_TYPES.map(c=>[c.n,c]));
+const INC_TYPES=[{n:'Sueldo',e:'💼'},{n:'Bono',e:'🎁'},{n:'Abono',e:'🤝'},{n:'Pago externo',e:'💸'},{n:'Extra',e:'✨'}];
+const INC=Object.fromEntries(INC_TYPES.map(c=>[c.n,c]));INC['Otro ingreso']=INC['Extra'];
 function pcol(n){if(n==='Otros')return'#94a3b8';if(n===ME)return'#22d3ee';const P=['#3DDC97','#a78bfa','#34d399','#f472b6','#fbbf24','#7FE8BD','#fb923c','#2dd4bf'];const i=(D&&D.people||[]).filter(p=>p.n!==ME&&p.n!=='Otros').findIndex(p=>p.n===n);return P[(i<0?0:i)%P.length]}
 let ME='Yo';
 const DEF_CFG={plan_mensual:0,tarjeta_saldo_inicial:0,meta_aporte:0,meta_extra:0,meta_rendimiento:5,meta_pasar_tarjeta:'si',
@@ -1446,18 +1446,20 @@ const cats=()=>{const l=D.bud.map(b=>b.c);if(!l.includes('Otro'))l.push('Otro');
 const CARD='Tarjeta de Crédito BoFA',SAVC='Fondo de Ahorro';
 const budRaw=c=>(D.bud.find(b=>b.c===c)||{v:0}).v;
 function cardBud(k){const base=num(D.cfg.tarjeta_presupuesto_base)||300,min=num(D.cfg.tarjeta_pago_minimo)||0;
-  const others=D.bud.reduce((a,b)=>a+(b.c===CARD||b.c===SAVC||ty(b.c)==='fuera'?0:b.v),0); /* el ahorro no entra: es lo que sobra */const L=incOf(k),got=L.reduce((a,t)=>a+t.a,0),plan=planDe(k);const inc=L.some(t=>t.k==='Sueldo')?got:plan+got; /* sin sueldo registrado aún: usa el planificado */
+  const others=D.bud.reduce((a,b)=>a+(b.c===CARD||b.c===SAVC||ty(b.c)==='fuera'?0:b.v),0); /* el ahorro no entra: es lo que sobra */const L=incCuenta(k),got=L.reduce((a,t)=>a+t.a,0),plan=planDe(k);const inc=L.some(t=>t.k==='Sueldo')?got:plan+got; /* sin sueldo registrado aún: usa el planificado */
   const v=Math.max(min,Math.min(base,inc-others));return{v,base,min,cut:base-v,inc,others,sav:Math.max(0,inc-others-v),floor:v===min&&inc-others<min}}
 /* ahorro automático: ingreso del mes − gastos − tarjeta */
 const budOf=(c,k)=>c===CARD?cardBud(k||S.cur).v:c===SAVC?cardBud(k||S.cur).sav:budRaw(c);
 const txOf=k=>D.tx.filter(t=>t.d.startsWith(k));
 const incOf=k=>D.inc.filter(t=>t.d.startsWith(k));
+/* solo sueldo, bono y extra cuentan en el presupuesto; abonos y pagos externos no */
+const CUENTA=['Sueldo','Bono','Extra','Otro ingreso'],incCuenta=k=>incOf(k).filter(t=>CUENTA.includes(t.k));
 /* sueldo esperado del mes: días laborables (lunes a viernes) × sueldo por día; sin sueldo por día, el plan fijo */
 function diasLab(k){const[y,m]=k.split('-').map(Number),n=new Date(y,m,0).getDate();let c=0;for(let d=1;d<=n;d++){const w=new Date(y,m-1,d).getDay();if(w&&w<6)c++}return c}
 function planDe(k){const sd=num(D&&D.cfg&&D.cfg.sueldo_dia);return sd>0?Math.round(diasLab(k||S.cur)*sd*100)/100:(num(D&&D.cfg&&D.cfg.plan_mensual)||0)}
 function totals(k){const by={};cats().forEach(c=>by[c]=0);txOf(k).forEach(t=>by[t.c]=(by[t.c]||0)+t.a);
   let out=0,sav=0,debt=0,fuera=0;for(const c in by){const v=by[c];if(ty(c)==='fuera'){fuera+=v;continue}out+=v;if(ty(c)==='ahorro')sav+=v;if(c==='Tarjeta de Crédito BoFA')debt+=v}
-  const budTot=D.bud.reduce((a,b)=>a+(ty(b.c)==='fuera'?0:budOf(b.c,k)),0);const income=incOf(k).reduce((a,t)=>a+t.a,0);const plan=planDe(k);const eff=income||plan;
+  const budTot=D.bud.reduce((a,b)=>a+(ty(b.c)==='fuera'?0:budOf(b.c,k)),0);const income=incCuenta(k).reduce((a,t)=>a+t.a,0);const plan=planDe(k);const eff=income||plan;
   return{by,out,sav,debt,fuera,consumo:out-sav,left:eff-out,budTot,income,eff,est:!income,plan}}
 function payoff(B,apr,pay){const r=apr/100/12;let b=B,i=0,n=0;const series=[B];if(B<=0)return{n:0,int:0,series};if(pay<=B*r)return{n:Infinity,int:Infinity,series};
   while(b>0.005&&n<600){const it=b*r;const p=Math.min(pay,b+it);i+=it;b=b+it-p;n++;series.push(Math.max(0,b))}return{n,int:i,series}}
@@ -2804,6 +2806,26 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  const pk=$('pkList');if(pk){const h=pk.closest('.card').querySelector('h3');if(h)h.closest('div').insertAdjacentHTML('beforeend','<button class="chip" id="ahBtn" style="margin-top:6px">🆘 Sacar del ahorro</button>');const b=$('ahBtn');if(b)b.onclick=abrir}
  q('#mAho').onclick=e=>{if(e.target.id==='mAho')q('#mAho').classList.remove('on')};q('#mAho [data-close]').onclick=()=>q('#mAho').classList.remove('on');
  window.abrirAhorro=abrir;
+ try{render()}catch(e){}
+})();
+</script>
+<script>
+/* Capa v16 (4 dic 2026): solo Sueldo, Bono y Extra cuentan en el presupuesto; Abono y Pago externo quedan aparte.
+   Diciembre vuelve a ahorro automático (se quita el fijo de $300). «Otro ingreso» pasa a llamarse «Extra». */
+(function(){
+ if(D&&!D.mig_inc16){
+  if(D.cfg.ahorro_mes&&D.mig_aho300)delete D.cfg.ahorro_mes['2026-12'];
+  D.inc.forEach(t=>{if(t.k==='Otro ingreso')t.k='Extra'});D.moves.forEach(m=>{if(m.k==='Otro ingreso')m.k='Extra'});
+  D.mig_inc16=today();saveLocal()}
+ const no=t=>!CUENTA.includes(t.k);
+ /* Gastos → Ingresos: marcar lo que no cuenta */
+ const _rg=window.rGastos;window.rGastos=function(){_rg.apply(this,arguments);try{const il=incOf(S.cur).sort((a,b)=>b.d.localeCompare(a.d)),rows=[...$('v7inc').querySelectorAll('.v7row')];
+   il.forEach((t,i)=>{if(no(t)&&rows[i]){const sm=rows[i].querySelector('small');if(sm&&!/no cuenta/.test(sm.textContent))sm.insertAdjacentHTML('beforeend',' · no cuenta en el presupuesto');const am=rows[i].querySelector('.am');if(am)am.classList.remove('pos')}});
+   const fuera=il.filter(no).reduce((a,t)=>a+t.a,0);if(fuera>0.5&&!/aparte/.test($('v7incS').textContent))$('v7incS').insertAdjacentHTML('beforeend',` · ${fmt(fuera)} aparte (abonos)`)}catch(e){}};
+ /* hoja de ingreso: explicar qué cuenta */
+ const _dm=window.drawModal;window.drawModal=function(){_dm.apply(this,arguments);try{let h=$('v16inc');if(!h){$('mCats').insertAdjacentHTML('afterend','<div class="v7bud" id="v16inc"></div>');h=$('v16inc')}
+   if(mMode!=='ingreso'){h.style.display='none';return}h.style.display='';
+   h.innerHTML=CUENTA.includes(mInc)?`✓ <b>${esc(mInc)}</b> cuenta en tu presupuesto y en tu ahorro del mes.`:`<b>${esc(mInc)}</b> no cuenta en tu presupuesto: queda registrado aparte (solo Sueldo, Bono y Extra cuentan).`}catch(e){}};
  try{render()}catch(e){}
 })();
 </script>
