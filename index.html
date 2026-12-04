@@ -2730,5 +2730,23 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  try{migrar();render()}catch(e){console.error(e)}
 })();
 </script>
+<script>
+/* Capa v14 · 4 dic 2026: Salidas y Ocio $140 → $150, sale del Fondo de Ahorro automático. Una vez, con Deshacer. */
+(function(){
+ function migrar(){if(!D||D.mig_ocio150)return;const g=D.bud.find(b=>b.c==='Fondito Salidas y Ocio');if(!g)return;
+  try{localStorage.setItem('mf-antes-ocio150',JSON.stringify(D))}catch(e){}
+  const k=curKey(),antes=cardBud(k).sav,v0=g.v;g.v=150;
+  if(D.mig_gas40&&D.mig_gas40.R)D.mig_gas40.visto=1;
+  D.mig_ocio150={f:today(),R:[`🎉 <b>Salidas y Ocio</b>: ${fmt(v0)} → <b>$150</b>`,`🌱 <b>Fondo de Ahorro</b> (automático): este mes ${fmt(antes)} → <b>${fmt(cardBud(k).sav)}</b>`]};saveLocal()}
+ function aviso(){const M=D&&D.mig_ocio150;let e=$('ocio150');if(!M||!M.R||M.visto){if(e)e.remove();return}
+  if(!e){$('v-resumen').insertAdjacentHTML('afterbegin','<div class="card dic26" id="ocio150" style="order:-10"></div>');e=$('ocio150')}
+  e.innerHTML=`<h3>✅ Presupuesto ajustado</h3><ul style="display:block">${M.R.map(x=>'<li>'+x+'</li>').join('')}</ul><div class="row2"><button class="btn" data-o150="ok">Entendido</button><button class="btn ghost" data-o150="undo">Deshacer</button></div>`}
+ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-o150]');if(!b)return;
+  if(b.dataset.o150==='ok'){D.mig_ocio150.visto=1;saveLocal();aviso()}
+  else{let old=null;try{old=JSON.parse(localStorage.getItem('mf-antes-ocio150'))}catch(x){}if(!old)return toast('No encontré la copia anterior');old.mig_ocio150={deshecho:today()};D=old;fixData();saveLocal();render();aviso();toast('↩︎ Volví a como estaba')}});
+ const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen')try{aviso()}catch(e){}};
+ try{migrar();render()}catch(e){console.error(e)}
+})();
+</script>
 </body>
 </html>
