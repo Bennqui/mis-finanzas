@@ -2469,7 +2469,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  window.rDaily=function(){const k=S.cur,ck=curKey(),T=totals(k),dim=daysIn(k),cur=k===ck,past=k<ck,day=cur?+today().slice(8):past?dim+1:1;
   const [y,m]=k.split('-').map(Number),L=[];
   $('dTitle').textContent=cur?'Tu dinero del día a día':'Día a día en '+mLabel(k).toLowerCase();
-  $('dSub').textContent='Mercado por quincena (compras del 1 y del 15) · salidas, gasolina y gastos hormiga por semana';
+  $('dSub').textContent='Mercado por quincena (compras del 1 y del 15) · gasolina por carga · salidas y gastos hormiga por semana';
   /* mercado: compra del 1 (días 1–11) y compra del 15 (días 12 en adelante) */
   const M='Mercado / Comida',bM=budRaw(M),tM=txOf(k).filter(t=>t.c===M);
   if(bM>0||tM.length){const q1=tM.filter(t=>+t.d.slice(8)<12).reduce((a,t)=>a+t.a,0),s=tM.reduce((a,t)=>a+t.a,0),q2=s-q1,rest=bM-s;
@@ -2480,8 +2480,16 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
    else if(pend.length){v=`<b>${money(rest/pend.length)}</b><small>disponible</small>`;sub=`Para tu compra del ${pend[0]} ${MES3[m-1]}`+(pend.length>1?' (y otro tanto para la del 15)':'')}
    else{v=`<b>${money(rest)}</b><small>sobra</small>`;sub='Ya hiciste tus 2 compras: queda para extras'}
    L.push({c:M,n:'Mercado',sub,v,mes:`${money(s)} de ${fmt(bM)} en el mes`})}
+/* gasolina: por carga (lo que sueles echar cada vez) */
+  {const G='Gasolina',b=budRaw(G),tx=txOf(k).filter(t=>t.c===G);if(b>0||tx.length){const s=tx.reduce((a,t)=>a+t.a,0),r=b-s,lim=dstr(new Date(Date.now()-120*864e5));
+   const h=D.tx.filter(t=>t.c===G&&t.d>=lim).map(t=>t.a).sort((a,b)=>a-b),carga=h.length?h[Math.floor(h.length/2)]:10,n=Math.floor((r+0.01)/carga);
+   const ult=tx.map(t=>t.d).sort().pop();let v,sub;
+   if(r<0){v=`<b class="neg">−${money(-r)}</b><small>te pasaste</small>`;sub='Pasaste el presupuesto del mes'}
+   else if(past){v=`<b class="pos">${money(r)}</b><small>sobró</small>`;sub=`${tx.length} carga${tx.length===1?'':'s'} en el mes`}
+   else{v=`<b${n<1?' class="warn"':''}>${money(r)}</b><small>${n>=1?`≈ ${n} carga${n>1?'s':''} de ${money(carga)}`:'no alcanza otra carga'}</small>`;sub=ult?`Última carga: ${ddmm(ult)}`:'Aún no cargas este mes'}
+   L.push({c:G,n:'Gasolina',sub,v,mes:`${money(s)} de ${fmt(b)} en el mes`})}}
   /* semanales: lunes a domingo; lo que queda del mes se reparte entre las semanas que faltan */
-  ['Fondito Salidas y Ocio','Gasolina','Otros'].forEach(c=>{const b=budRaw(c),tx=txOf(k).filter(t=>t.c===c);if(!(b>0)&&!tx.length)return;
+  ['Fondito Salidas y Ocio','Otros'].forEach(c=>{const b=budRaw(c),tx=txOf(k).filter(t=>t.c===c);if(!(b>0)&&!tx.length)return;
    const s=tx.reduce((a,t)=>a+t.a,0),nm=c==='Otros'?'Gastos hormiga':short(c);let v,sub;
    if(past||!cur&&!past){const r=b-s;v=r<0?`<b class="neg">−${money(-r)}</b><small>te pasaste</small>`:`<b${past?' class="pos"':''}>${money(r)}</b><small>${past?'sobró':'para el mes'}</small>`;sub=`${money(s)} de ${fmt(b)}`}
    else{const hoy=new Date(y,m-1,day),ini=new Date(hoy);ini.setDate(hoy.getDate()-((hoy.getDay()+6)%7));const ks=dstr(ini);
@@ -2545,10 +2553,10 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   const tx=D.tx.filter(t=>t.d>=a&&t.d<=z&&DAY.includes(t.c));if(!tx.length&&!D.tx.length){if(c)c.remove();return}
   const by={};tx.forEach(t=>by[t.c]=(by[t.c]||0)+t.a);const tot=tx.reduce((s,t)=>s+t.a,0);
   const sab=dstr(new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+5)),finde=tx.filter(t=>t.c==='Fondito Salidas y Ocio'&&t.d>=sab).reduce((s,t)=>s+t.a,0);
-  const wkCupo=c2=>budRaw(c2)*12/52,cupo=wkCupo('Fondito Salidas y Ocio')+wkCupo('Gasolina'),usado=(by['Fondito Salidas y Ocio']||0)+(by['Gasolina']||0);
+  const wkCupo=c2=>budRaw(c2)*12/52,cupo=wkCupo('Fondito Salidas y Ocio'),usado=by['Fondito Salidas y Ocio']||0;
   const rango=`${ddmm(a)} – ${ddmm(z)}`;let msg;
   if(!finde&&budRaw('Fondito Salidas y Ocio')>0)msg='🎉 El fin de semana no gastaste en salidas. ¡Bien! Ese dinero se queda en tu mes y al final suma a tu ahorro.';
-  else msg=usado<=cupo+0.5?`Vas bien: salidas y gasolina te costaron ${money(usado)} de unos ${money(cupo)} por semana.`:`Esta semana salidas y gasolina pasaron ${money(usado-cupo)} lo normal. La próxima puedes compensarlo.`;
+  else msg=usado<=cupo+0.5?`Vas bien: en salidas usaste ${money(usado)} de unos ${money(cupo)} por semana.`:`En salidas pasaste ${money(usado-cupo)} lo normal de la semana. La próxima puedes compensarlo.`;
   const chips=Object.entries(by).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<span>${ic(k)} ${esc(short(k))} ${money(v)}</span>`).join('');
   if(!c){V.insertAdjacentHTML('afterbegin','<div class="card" id="v9sem"></div>');c=$('v9sem')}
   c.innerHTML=`<div class="v9note"><span class="ico">📅</span><div style="flex:1"><b>Tu semana · ${rango}</b><p>Gastaste <b>${money(tot)}</b> en el día a día. ${msg}</p>${chips?`<div class="v9wk">${chips}</div>`:''}<div class="acts2"><button class="btn ghost" id="v9semOk">Listo</button></div></div></div>`;
