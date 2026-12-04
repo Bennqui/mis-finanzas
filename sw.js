@@ -1,6 +1,6 @@
 /* Mis Finanzas: funciona sin conexión. La app se guarda en el teléfono y se actualiza sola cuando hay internet.
    Tus datos NO pasan por aquí: viven en el almacenamiento del teléfono. */
-const V='mf-v17';
+const V='mf-v18';
 const BASE=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','assets/fuentes.css','assets/chart.umd.min.js'];
 const CDN=[];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(BASE).then(()=>Promise.all(CDN.map(u=>fetch(u,{mode:'no-cors'}).then(r=>c.put(u,r)).catch(()=>{}))))).then(()=>self.skipWaiting()))});
@@ -14,7 +14,7 @@ self.addEventListener('fetch',e=>{
   if(r.mode==='navigate'){ /* la app: primero internet; sin señal o si tarda más de 5 s, la guardada */
     e.respondWith(new Promise(ok=>{let listo=false;const da=x=>{if(!listo){listo=true;ok(x)}};const g=()=>caches.match('index.html');
       const t=setTimeout(()=>g().then(m=>{if(m)da(m)}),5000);
-      fetch(r).then(res=>{clearTimeout(t);if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put('index.html',cp));da(res)}else g().then(m=>da(m||res))})
+      fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(res=>{clearTimeout(t);if(res.ok){const cp=res.clone();caches.open(V).then(c=>c.put('index.html',cp));da(res)}else g().then(m=>da(m||res))})
         .catch(()=>{clearTimeout(t);g().then(m=>da(m||new Response('Sin conexión',{status:504})))})}));
     return;
   }
