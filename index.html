@@ -1717,7 +1717,7 @@ function drawModal(){const g=mMode==='gasto';const plan=planDe(($('mDate').value
   $('mTitle').textContent=g?'Nuevo gasto':'Nuevo ingreso';$('mSave').textContent=g?'Guardar gasto':'Guardar ingreso';
   $('mCatLbl').textContent=g?'Categoría':'Tipo de ingreso';$('mAmt').style.color=g?'':'var(--green)';
   $('mAmt').placeholder=!g&&mInc==='Sueldo'?'$'+plan:'$0';$('mDesc').placeholder=g?'Opcional':(mInc==='Sueldo'?'Ej. Earn2Trade':'Ej. quién te pagó o por qué');
-  const list=g?cats().map(c=>({n:c,e:ic(c),l:c.replace('Tarjeta de Crédito ','').replace('Fondito ','').split(' /')[0]})):INC_TYPES.map(c=>({n:c.n,e:c.e,l:c.n}));const sel=g?mCat:mInc;
+  const list=g?cats().map(c=>({n:c,e:ic(c),l:c===CARD?'Tarjeta de crédito':c.replace('Fondito ','').split(' /')[0]})):INC_TYPES.map(c=>({n:c.n,e:c.e,l:c.n}));const sel=g?mCat:mInc;
   $('mCats').innerHTML=list.map(c=>`<button class="${c.n===sel?'on':''}" data-c="${esc(c.n)}"><span>${c.e}</span>${esc(c.l)}</button>`).join('');
   $('mCats').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(g)mCat=b.dataset.c;else mInc=b.dataset.c;drawModal()});
   $('mAccLbl').textContent=g?'¿De qué cuenta salió? (se anota en Fondos compartidos)':'¿A qué cuenta entró? (se anota en Fondos compartidos)';
