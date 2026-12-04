@@ -724,6 +724,20 @@ html[data-tema=claro] .dock{background:var(--glass)!important;box-shadow:0 10px 
 .v7fold .v7fold-b{animation:v9in .3s var(--e) both}
 @media (prefers-reduced-motion:reduce){.v7row,.v8d,.v7p,.v7fold .v7fold-b{animation:none}.v8hero::after,.v7top::after,.kpi.hero::after{animation:none}}
 </style>
+<style id="v12">
+#v-resumen>.grid:has(#remList){display:none!important}
+#v-resumen>#v12pay{order:-5}
+.v12row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)}
+.v12row:last-of-type{border-bottom:0}
+.v12row .em{width:40px;height:40px;border-radius:12px;background:rgba(var(--acc),.12);color:var(--blue);display:grid;place-items:center;flex:none;font-size:16px}
+.v12row .t{flex:1;min-width:0}.v12row .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v12row .t small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.v12row .t small.late{color:var(--red)}.v12row .t small.soon{color:var(--amber)}
+.v12row .p{display:flex;gap:6px;flex:none}
+.v12row .p .btn{min-height:38px;padding:8px 12px;font-size:13.5px;font-family:var(--fnum)}
+.v12row .p .ot{min-height:38px;width:38px;border-radius:11px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font:inherit}
+.v12row.done{opacity:.55}.v12row.done .em{background:var(--surface2);color:var(--muted)}
+</style>
 </head>
 <body><svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" />
   <path d="m12 5 7 7-7 7" /></symbol><symbol id="i-baby" viewBox="0 0 24 24"><path d="M9 12h.01" />
@@ -2664,6 +2678,37 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
    <div class="acts2"><button class="btn ghost" id="v11px">Entendido</button></div></div></div>`);
   $('v11px').onclick=()=>{LS.set(key,'1');c.remove()}}
  const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen')try{sueldo();proximo()}catch(e){console.error(e)}};
+ try{if(S.view==='resumen')render()}catch(e){}
+})();
+</script>
+<script>
+/* Capa v12 (4 dic 2026): «Pagos del mes» de un toque — fijos con su día, mercado del 1 y del 15, y fijos sin fecha (luz). */
+(function(){
+ let todos=false;
+ const nombre={'Internet':'Wifi','Cuota del Club':'Club Italo'};
+ function items(){const k=curKey(),day=+today().slice(8),tx=txOf(k),L=[];
+  reminders().forEach(r=>L.push({n:nombre[r.n]||r.n,c:r.c,a:num(r.a),d:r.d,diff:r.diff,paid:r.paid,s:(D.cfg.fijos||[]).find(f=>f.c===r.c)?.s||r.n}));
+  /* fijos sin recordatorio (p. ej. la luz): sin fecha fija */
+  (D.cfg.fijos||[]).forEach(f=>{if(L.some(x=>x.c===f.c))return;L.push({n:f.c==='Electricidad'?'Luz':f.s,c:f.c,a:num(f.a),d:null,diff:99,paid:tx.some(t=>t.c===f.c),s:f.s})});
+  /* mercado: compra del 1 y del 15 */
+  const M='Mercado / Comida',bM=budRaw(M);if(bM>0){const tm=tx.filter(t=>t.c===M),q1=tm.some(t=>+t.d.slice(8)<12),q2=tm.some(t=>+t.d.slice(8)>=12),half=Math.round(bM/2);
+   L.push({n:'Mercado (compra del 1)',c:M,a:half,d:1,diff:1-day,paid:q1||day>=12,s:'Mercado',skip:!q1&&day>=12});
+   L.push({n:'Mercado (compra del 15)',c:M,a:half,d:15,diff:15-day,paid:q2,s:'Mercado'})}
+  return L.filter(x=>!x.skip).sort((a,b)=>(a.paid-b.paid)||(a.diff-b.diff))}
+ function cuando(x){if(x.paid)return['✓ Pagado',''];if(x.d==null)return['Sin fecha fija · cuando la pagues',''];
+  return x.diff<0?[`Venció hace ${-x.diff} día${x.diff===-1?'':'s'}`,'late']:x.diff===0?['Vence hoy','soon']:x.diff<=3?[`En ${x.diff} día${x.diff===1?'':'s'} · día ${x.d}`,'soon']:[`Día ${x.d}`,'']}
+ function pintar(){const V=$('v-resumen');if(S.cur!==curKey()){const c=$('v12pay');if(c)c.remove();return}
+  let c=$('v12pay');if(!c){V.insertAdjacentHTML('beforeend','<div class="card" id="v12pay"></div>');c=$('v12pay')}
+  const L=items(),pend=L.filter(x=>!x.paid),show=todos?L:pend.slice(0,3),falt=pend.reduce((a,x)=>a+x.a,0);
+  c.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 style="margin:0">🔔 Pagos del mes</h3><button class="chip" id="v12ed">✏️ Editar</button></div>
+   <div class="sub" style="margin:4px 0 4px">${pend.length?`${L.length-pend.length} de ${L.length} pagados · faltan <b>${fmt(falt)}</b>`:'✓ Todo pagado este mes'}</div>
+   ${show.map((x,i)=>{const[w,cl]=cuando(x);return `<div class="v12row ${x.paid?'done':''}"><span class="em">${ic(x.c)}</span><div class="t"><b>${esc(x.n)}</b><small class="${cl}">${w}</small></div>
+    ${x.paid?`<b class="num">${fmt(x.a)}</b>`:`<div class="p"><button class="btn" data-i="${L.indexOf(x)}">Pagar ${fmt(x.a)}</button><button class="ot" data-o="${L.indexOf(x)}" title="Otro monto">✎</button></div>`}</div>`}).join('')}
+   ${L.length>show.length||todos?`<button class="chip v7see" id="v12all">${todos?'Ver solo pendientes':`Ver todos (${L.length})`}</button>`:''}`;
+  c.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.i];b.disabled=true;addTx([{d:today(),c:x.c,s:x.s,a:x.a,acc:ACC}])});
+  c.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.o];mCat=x.c;openTx('gasto');$('mAmt').value=x.a;$('mDesc').value=x.s;$('mAmt').dispatchEvent(new Event('input'))});
+  $('v12ed').onclick=()=>$('remEdit').click();const all=$('v12all');if(all)all.onclick=()=>{todos=!todos;pintar()}}
+ const _r=window.render;window.render=function(){_r.apply(this,arguments);if(S.view==='resumen')try{pintar()}catch(e){console.error(e)}};
  try{if(S.view==='resumen')render()}catch(e){}
 })();
 </script>
