@@ -663,7 +663,14 @@ html[data-tema=claro] body::before{opacity:.55}
 .kpi.hero,.v8hero,.v7top{position:relative;overflow:hidden;background:linear-gradient(150deg,#16B07A 0%,#0B7A53 100%)!important;border:0!important;color:#fff!important}
 .kpi.hero *,.v8hero *,.v7top>:not(.v7acts) ,.v7top>:not(.v7acts) *{color:#fff!important}
 .v8hero .ln,.v7top .sub,.v8hero .sub,.v7top #v7topF,.kpi.hero .foot,.kpi.hero .lbl{color:rgba(255,255,255,.8)!important}
-.v8hero .bar,.v7top .bar{background:rgba(255,255,255,.2)!important}.v8hero .bar i,.v7top .bar i{background:#fff!important;box-shadow:none!important}
+.v8hero .bar,.v7top .bar{background:rgba(255,255,255,.2)!important}
+.v7cta{border-left:4px solid #16B07A!important}
+.v7cta-h{display:flex;align-items:center;gap:8px}
+.v7cta-ic{font-size:18px}
+.v7cta .big{font-size:32px;font-weight:800;margin:4px 0 10px}
+.v7cta-r{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;color:var(--muted)}
+.v7cta-r b:not(.pos){color:var(--text,inherit)}
+.v7cta-f{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.4}.v8hero .bar i,.v7top .bar i{background:#fff!important;box-shadow:none!important}
 .v8hero .bar.over i,.v7top .bar.over i{background:#FFD0D0!important}
 .v8hero::after,.v7top::after,.kpi.hero::after{content:"";position:absolute;inset:-40% -20% auto auto;width:70%;height:160%;background:radial-gradient(closest-side,rgba(255,255,255,.18),transparent);pointer-events:none;animation:v9brillo 14s ease-in-out infinite alternate}
 @keyframes v9brillo{to{transform:translate(-30%,10%)}}
@@ -2423,6 +2430,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   vg.insertAdjacentHTML('afterbegin',`<div class="card v7top" id="v7top" style="margin-bottom:16px"><div class="sub" style="margin:0" id="v7topS"></div><div class="big num" id="v7topV"></div>
    <div class="bar big-bar" id="v7topBar" style="margin:10px 0 6px"><i id="v7topB"></i></div><div style="color:var(--muted);font-size:13px" id="v7topF"></div>
    <div class="v7acts"><button class="btn" id="v7g">− Gasto</button><button class="btn ghost" id="v7i">＋ Ingreso</button><button class="btn ghost" id="v7f">✅ Fijos</button></div></div>`);
+  $('v7top').insertAdjacentHTML('afterend',`<div class="card v7cta" id="v7cta" style="margin-bottom:16px"><div class="v7cta-h"><span class="v7cta-ic">🏦</span><div class="sub" style="margin:0" id="v7ctaS"></div></div><div class="big num" id="v7ctaV"></div>
+   <div class="v7cta-r"><span>Entró</span><b class="num pos" id="v7ctaI"></b></div><div class="v7cta-r"><span>Salió</span><b class="num" id="v7ctaO"></b></div><div class="v7cta-f" id="v7ctaF"></div></div>`);
   [budCard,movCard,incCard].forEach(c=>{vg.appendChild(c);c.style.marginBottom='16px'});
   $('budSub').style.display='none';
   $('v7g').onclick=()=>openTx('gasto');$('v7i').onclick=()=>openTx('ingreso');$('v7f').onclick=()=>$('fixBtn').click();
@@ -2436,6 +2445,10 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  function paintGastos(){const T=totals(S.cur),bud=Math.max(0,T.budTot-budOf(SAVC)),g=T.consumo,left=bud-g;
   $('v7topS').textContent='Gastado en '+mLabel(S.cur).toLowerCase();$('v7topV').textContent=money(g);
   $('v7topB').style.width=Math.min(100,bud?g/bud*100:0)+'%';$('v7topBar').classList.toggle('over',left<0);
+  /* lo que queda en cuenta: ingresos del mes − todo lo que salió (gastos, tarjeta y ahorro) */
+  const enc=T.eff-T.out;$('v7ctaS').textContent='Te queda en cuenta';$('v7ctaV').textContent=money(enc);$('v7ctaV').className='big num '+(enc<0?'neg':'');
+  $('v7ctaI').textContent=money(T.eff);$('v7ctaO').textContent='− '+money(T.out);
+  $('v7ctaF').innerHTML=(T.est?`Estimado: aún no registras el sueldo (plan ${fmt(T.plan)})`:'Sueldo, bono y extras del mes')+((T.debt||T.sav)?`<br>Lo que salió incluye ${[T.debt?money(T.debt)+' de tarjeta':'',T.sav?money(T.sav)+' a ahorro':''].filter(Boolean).join(' y ')}`:'');
   $('v7topF').innerHTML=bud?(left>=0?`de ${fmt(bud)} de presupuesto · te quedan <b class="pos">${money(left)}</b>`:`de ${fmt(bud)} de presupuesto · te pasaste <b class="neg">${money(-left)}</b>`):'Aún no tienes presupuesto para este mes';
   /* presupuesto: solo las categorías con gastos */
   const cl=$('catList'),kids=[...cl.children];let hid=0;
