@@ -7,6 +7,7 @@ Este repositorio no contiene datos personales: lo que registras se guarda solo e
 Usa el botón 💾 de la app para guardar o cargar un respaldo.
 
 ## Cambios
+- 14 dic 2026 · En «Te queda en cuenta»: **Por pagar aún** (fijos, club y tarjeta que faltan, con el detalle) y **Después de los fijos**; desde el día 25, botón **«Te sobran $X · pasarlos a ahorro»** (lo que sobra después de todo el presupuesto que falta, se anota una vez en Fondo de Ahorro); y **comparación con el mes pasado** a la misma fecha.
 - 14 dic 2026 · **Te queda en cuenta** (en Gastos, debajo de lo gastado): lo que entró este mes (sueldo, bono y extras) menos todo lo que salió, incluidos tarjeta y ahorro. Si aún no registras el sueldo, lo estima con el planificado.
 - 4 dic 2026 · Al anotar un gasto, la categoría de la tarjeta ahora dice **«Tarjeta de crédito»** (antes solo «BoFA», que se confundía con la cuenta del banco).
 - 4 dic 2026 · **Solo Sueldo, Bono y Extra cuentan** en el presupuesto y el ahorro; Abono y Pago externo quedan registrados aparte (marcados «no cuenta»). «Otro ingreso» ahora se llama «Extra». Diciembre vuelve a ahorro automático.

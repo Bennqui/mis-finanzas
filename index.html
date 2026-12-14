@@ -670,6 +670,11 @@ html[data-tema=claro] body::before{opacity:.55}
 .v7cta .big{font-size:32px;font-weight:800;margin:4px 0 10px}
 .v7cta-r{display:flex;justify-content:space-between;font-size:14px;padding:4px 0;color:var(--muted)}
 .v7cta-r b:not(.pos){color:var(--text,inherit)}
+.v7cta-d{color:var(--muted);font-size:12px;margin:-2px 0 4px}
+.v7cta-l{border-top:1px solid var(--line,rgba(128,128,128,.25));margin-top:6px;padding-top:8px!important;font-weight:700}
+.v7cta-l span{color:var(--text,inherit)}
+.v7cta-b{width:100%;justify-content:center;margin-top:10px}
+.v7cta-c{font-size:13px;margin-top:10px;color:var(--muted)}
 .v7cta-f{color:var(--muted);font-size:12px;margin-top:8px;line-height:1.4}.v8hero .bar i,.v7top .bar i{background:#fff!important;box-shadow:none!important}
 .v8hero .bar.over i,.v7top .bar.over i{background:#FFD0D0!important}
 .v8hero::after,.v7top::after,.kpi.hero::after{content:"";position:absolute;inset:-40% -20% auto auto;width:70%;height:160%;background:radial-gradient(closest-side,rgba(255,255,255,.18),transparent);pointer-events:none;animation:v9brillo 14s ease-in-out infinite alternate}
@@ -1450,7 +1455,7 @@ function snapshot(k){const nw=netWorth();const mes=mesLbl(k||curKey());const ex=
 
 /* ================= CÁLCULOS ================= */
 const cats=()=>{const l=D.bud.map(b=>b.c);if(!l.includes('Otro'))l.push('Otro');return l};
-const CARD='Tarjeta de Crédito BoFA',SAVC='Fondo de Ahorro';
+const CARD='Tarjeta de Crédito BoFA',SAVC='Fondo de Ahorro';const SOBRA='Lo que sobró del mes';
 const budRaw=c=>(D.bud.find(b=>b.c===c)||{v:0}).v;
 function cardBud(k){const base=num(D.cfg.tarjeta_presupuesto_base)||300,min=num(D.cfg.tarjeta_pago_minimo)||0;
   const others=D.bud.reduce((a,b)=>a+(b.c===CARD||b.c===SAVC||ty(b.c)==='fuera'?0:b.v),0); /* el ahorro no entra: es lo que sobra */const L=incCuenta(k),got=L.reduce((a,t)=>a+t.a,0),plan=planDe(k);const inc=L.some(t=>t.k==='Sueldo')?got:plan+got; /* sin sueldo registrado aún: usa el planificado */
@@ -2431,7 +2436,12 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
    <div class="bar big-bar" id="v7topBar" style="margin:10px 0 6px"><i id="v7topB"></i></div><div style="color:var(--muted);font-size:13px" id="v7topF"></div>
    <div class="v7acts"><button class="btn" id="v7g">− Gasto</button><button class="btn ghost" id="v7i">＋ Ingreso</button><button class="btn ghost" id="v7f">✅ Fijos</button></div></div>`);
   $('v7top').insertAdjacentHTML('afterend',`<div class="card v7cta" id="v7cta" style="margin-bottom:16px"><div class="v7cta-h"><span class="v7cta-ic">🏦</span><div class="sub" style="margin:0" id="v7ctaS"></div></div><div class="big num" id="v7ctaV"></div>
-   <div class="v7cta-r"><span>Entró</span><b class="num pos" id="v7ctaI"></b></div><div class="v7cta-r"><span>Salió</span><b class="num" id="v7ctaO"></b></div><div class="v7cta-f" id="v7ctaF"></div></div>`);
+   <div class="v7cta-r"><span>Entró</span><b class="num pos" id="v7ctaI"></b></div><div class="v7cta-r"><span>Salió</span><b class="num" id="v7ctaO"></b></div>
+   <div id="v7ctaP"><div class="v7cta-r"><span>Por pagar aún</span><b class="num" id="v7ctaPV"></b></div><div class="v7cta-d" id="v7ctaPD"></div></div>
+   <div class="v7cta-r v7cta-l"><span>Después de los fijos</span><b class="num" id="v7ctaL"></b></div>
+   <button class="btn v7cta-b" id="v7ctaB"></button><div class="v7cta-c" id="v7ctaC"></div><div class="v7cta-f" id="v7ctaF"></div></div>`);
+  $('v7ctaB').onclick=()=>{const a=+$('v7ctaB').dataset.a;if(!(a>0))return;$('v7ctaB').disabled=true;
+   addTx([{d:today(),c:SAVC,s:SOBRA,a,acc:ACC}]).then(()=>{toast(`🌱 Pasaste ${money(a)} a tu ahorro`);render()})};
   [budCard,movCard,incCard].forEach(c=>{vg.appendChild(c);c.style.marginBottom='16px'});
   $('budSub').style.display='none';
   $('v7g').onclick=()=>openTx('gasto');$('v7i').onclick=()=>openTx('ingreso');$('v7f').onclick=()=>$('fixBtn').click();
@@ -2448,6 +2458,24 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   /* lo que queda en cuenta: ingresos del mes − todo lo que salió (gastos, tarjeta y ahorro) */
   const enc=T.eff-T.out;$('v7ctaS').textContent='Te queda en cuenta';$('v7ctaV').textContent=money(enc);$('v7ctaV').className='big num '+(enc<0?'neg':'');
   $('v7ctaI').textContent=money(T.eff);$('v7ctaO').textContent='− '+money(T.out);
+  /* por pagar: fijos y tarjeta que aún no pagas completos */
+  const pend=Object.keys(T.by).concat(D.bud.map(x=>x.c)).filter((c,i,A)=>A.indexOf(c)===i&&c!==SAVC&&(['fijo','deuda'].includes(ty(c))||/club/i.test(c)))
+   .map(c=>({c,v:Math.max(0,budOf(c,S.cur)-(T.by[c]||0))})).filter(x=>x.v>0.5).sort((a,b)=>b.v-a.v);
+  const pt=pend.reduce((a,x)=>a+x.v,0),libre=enc-pt;
+  $('v7ctaP').style.display=pt?'':'none';$('v7ctaPV').textContent='− '+money(pt);
+  $('v7ctaPD').textContent=pend.map(x=>short(x.c)+' '+money(x.v)).join(' · ');
+  $('v7ctaL').textContent=money(libre);$('v7ctaL').className='num '+(libre<0?'neg':'pos');
+  /* fin de mes: pasar lo que sobra al ahorro */
+  const hoyK=curKey(),dia=+today().slice(8),yaPaso=txOf(S.cur).some(t=>t.c===SAVC&&t.s===SOBRA),bt=$('v7ctaB');
+  const resto=D.bud.filter(x=>x.c!==SAVC&&ty(x.c)!=='fuera').reduce((a,x)=>a+Math.max(0,budOf(x.c,S.cur)-(T.by[x.c]||0)),0),sobra=enc-resto;
+  const verB=S.cur===hoyK&&dia>=25&&!T.est&&sobra>=1&&!yaPaso;bt.style.display=verB?'flex':'none';bt.disabled=false;
+  if(verB){const a=Math.floor(sobra);bt.dataset.a=a;bt.textContent=`🌱 Te sobran ${money(a)} · pasarlos a ahorro`}
+  /* comparar con el mes pasado a la misma fecha */
+  const [yy,mm]=S.cur.split('-').map(Number),pd=new Date(yy,mm-2,1),pk=pd.getFullYear()+'-'+String(pd.getMonth()+1).padStart(2,'0');
+  const hasta=S.cur===hoyK?dia:31,gastoAl=(k,h)=>txOf(k).filter(t=>+t.d.slice(8)<=h&&!['ahorro','fuera'].includes(ty(t.c))).reduce((a,t)=>a+t.a,0);
+  const ant=gastoAl(pk,hasta),act=gastoAl(S.cur,hasta),df=act-ant,mp=MES[pd.getMonth()];
+  $('v7ctaC').innerHTML=!txOf(pk).length?'':Math.abs(df)<1?`Igual que en ${mp} ${S.cur===hoyK?'a esta fecha':''}`:
+   `${df>0?'📈':'📉'} Vas <b class="${df>0?'neg':'pos'}">${money(Math.abs(df))} ${df>0?'más':'menos'}</b> que en ${mp}${S.cur===hoyK?' a esta fecha':''}`;
   $('v7ctaF').innerHTML=(T.est?`Estimado: aún no registras el sueldo (plan ${fmt(T.plan)})`:'Sueldo, bono y extras del mes')+((T.debt||T.sav)?`<br>Lo que salió incluye ${[T.debt?money(T.debt)+' de tarjeta':'',T.sav?money(T.sav)+' a ahorro':''].filter(Boolean).join(' y ')}`:'');
   $('v7topF').innerHTML=bud?(left>=0?`de ${fmt(bud)} de presupuesto · te quedan <b class="pos">${money(left)}</b>`:`de ${fmt(bud)} de presupuesto · te pasaste <b class="neg">${money(-left)}</b>`):'Aún no tienes presupuesto para este mes';
   /* presupuesto: solo las categorías con gastos */
