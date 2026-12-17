@@ -1,10 +1,10 @@
 {
- "usd": 939.7554,
- "eur": 1009.71079197,
- "fecha_valor": "2026-12-16",
- "fecha_texto": "Miércoles, 16 Diciembre  2026",
+ "usd": 939.9151,
+ "eur": 1005.04181727,
+ "fecha_valor": "2026-12-17",
+ "fecha_texto": "Jueves, 17 Diciembre  2026",
  "fuente": "Banco Central de Venezuela · bcv.org.ve",
- "actualizado": "2026-12-16T05:06:04Z",
+ "actualizado": "2026-12-17T01:30:57Z",
  "historial": [
   {
    "fecha": "2026-11-17",
@@ -85,6 +85,10 @@
   {
    "fecha": "2026-12-16",
    "usd": 939.7554
+  },
+  {
+   "fecha": "2026-12-17",
+   "usd": 939.9151
   }
  ]
 }
